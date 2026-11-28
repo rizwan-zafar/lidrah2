@@ -11,7 +11,8 @@
     "db:setup": "prisma db push && node prisma/seed.js",
     "db:migrate": "prisma migrate deploy",
     "admin:create": "node scripts/create-admin.js",
-    "db:export": "node scripts/export-database.js"
+    "db:export": "node scripts/export-database.js",
+    "db:export:replace": "node scripts/export-database.js --replace"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

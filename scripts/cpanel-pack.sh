@@ -3,7 +3,7 @@
 # system as the server:
 #
 #   npm ci
-#   NEXT_PUBLIC_SITE_URL=https://yourdomain.com NEXT_PUBLIC_WHATSAPP=92300... ./scripts/cpanel-pack.sh
+#   NEXT_PUBLIC_SITE_URL=https://yourdomain.com ./scripts/cpanel-pack.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

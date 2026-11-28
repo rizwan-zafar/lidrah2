@@ -28,7 +28,7 @@ export default function HeroSlider({ slides }) {
         {slides.map((b, i) => {
           const photo = b.image && b.image !== '/placeholder.svg';
           return (
-            <div key={b.id} className={`slide ${photo ? '' : `slide-art ${i % 2 ? 'alt' : ''}`}`}>
+            <div key={b.id} className={`slide ${photo ? '' : `slide-art ${i % 2 ? 'alt' : ''}`} ${i === at ? 'on' : ''}`}>
               {photo && <><img src={b.image} alt="" className="slide-img" /><span className="slide-shade" /></>}
               {!photo && (
                 <svg className="slide-thread" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">

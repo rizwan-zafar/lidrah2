@@ -166,10 +166,10 @@ async function main() {
 
   await prisma.store.createMany({
     data: [
-      { name: 'Lidrah Gulberg', city: 'Lahore', address: 'Main Boulevard, Gulberg III', phone: '042 00000001', hours: 'Mon-Sat 11am - 9pm' },
-      { name: 'Lidrah Packages Mall', city: 'Lahore', address: 'Packages Mall, Walton Road', phone: '042 00000002', hours: 'Daily 12pm - 10pm' },
-      { name: 'Lidrah Dolmen Mall', city: 'Karachi', address: 'Dolmen Mall Clifton', phone: '021 00000003', hours: 'Daily 12pm - 10pm' },
-      { name: 'Lidrah Centaurus', city: 'Islamabad', address: 'The Centaurus Mall, F-8', phone: '051 00000004', hours: 'Daily 12pm - 10pm' },
+      { name: 'Lidrah Gulberg', city: 'Lahore', address: 'Main Boulevard, Gulberg III', phone: '+923423360669', hours: 'Mon-Sat 11am - 9pm' },
+      { name: 'Lidrah Packages Mall', city: 'Lahore', address: 'Packages Mall, Walton Road', phone: '+923423360669', hours: 'Daily 12pm - 10pm' },
+      { name: 'Lidrah Dolmen Mall', city: 'Karachi', address: 'Dolmen Mall Clifton', phone: '+923423360669', hours: 'Daily 12pm - 10pm' },
+      { name: 'Lidrah Centaurus', city: 'Islamabad', address: 'The Centaurus Mall, F-8', phone: '+923423360669', hours: 'Daily 12pm - 10pm' },
     ],
   });
 

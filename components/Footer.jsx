@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import Logo from './Logo';
 import NewsletterForm from './NewsletterForm';
-import { ChatIcon } from './Icons';
+import { WhatsAppIcon } from './Icons';
 import { SITE } from '@/lib/utils';
+import { PHONE, PHONE_DISPLAY, WHATSAPP_URL, EMAIL } from '@/lib/contact';
 
 const col = (title, links) => (
   <div>
@@ -12,7 +13,6 @@ const col = (title, links) => (
 );
 
 export default function Footer() {
-  const wa = process.env.NEXT_PUBLIC_WHATSAPP || '923000000000';
   return (
     <footer className="ftr dark-bg">
       <div className="ftr-wrap">
@@ -28,20 +28,21 @@ export default function Footer() {
           {col('Help', [['Return & Exchange', '/pages/return-exchange'], ['Shoe Size Guide', '/pages/shoe-size-guide'], ['Shipping Policy', '/pages/shipping-policy'], ['Claim Policy', '/pages/claim-policy'], ['Cancellation Policy', '/pages/cancellation-policy'], ['Privacy Policy', '/pages/privacy-policy'], ['FAQs', '/pages/faqs']])}
           <div className="ftr-contact">
             <h4>Get in touch</h4>
-            <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="ftr-wa"><ChatIcon size={17} /> Chat on WhatsApp</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="ftr-wa"><WhatsAppIcon size={18} className="text-[#25d366]" /> Chat on WhatsApp</a>
             <ul className="mt-4 space-y-2 text-white/80">
-              <li>042 00000000</li>
-              <li>customercare@lidrah.com</li>
+              <li><a href={`tel:${PHONE}`}>{PHONE_DISPLAY}</a></li>
+              <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
               <li>Mon–Sat, 10am–6pm PKT</li>
             </ul>
           </div>
         </div>
         <div className="ftr-bottom">
           <span>© {new Date().getFullYear()} {SITE}</span>
+          <span>Powered by <a href="https://mayonity.com" target="_blank" rel="noopener" className="ftr-powered">MAYONITY</a></span>
           <span><Link href="/pages/privacy-policy">Privacy</Link> · <Link href="/pages/terms-of-service">Terms</Link></span>
         </div>
       </div>
-      <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="wa-float" aria-label="Chat on WhatsApp"><ChatIcon size={26} /></a>
+      <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="wa-float" aria-label="Chat on WhatsApp"><WhatsAppIcon size={32} /></a>
     </footer>
   );
 }

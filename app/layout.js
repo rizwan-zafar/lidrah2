@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
 import './globals.css';
+import './motion.css';
+import Motion from '@/components/Motion';
 import CartProvider from '@/components/CartProvider';
 import CartDrawer from '@/components/CartDrawer';
 import Header from '@/components/Header';
@@ -42,6 +44,7 @@ export default async function RootLayout({ children }) {
           </StoreOnly>
           <main className="min-h-[60vh]">{children}</main>
           <StoreOnly>
+            <Motion />
             <Footer />
           </StoreOnly>
           <CartDrawer />

@@ -41,10 +41,13 @@ async function post(path, data, country, headers = {}) {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 const customer = { name: 'Availability Test', email: 'availability-test@example.com', phone: '0000000000', address: 'Test address', city: 'Test city' };
-const order = (p, country, headers, extra = {}) => post('/api/orders', { ...customer, country: 'Testland', items: [{ productId: p.id, size: '42', qty: 1 }], ...extra }, country, headers);
+const signedIn = (country) => ({ cookie: [country && cookie[country], session].filter(Boolean).join('; ') });
+const order = (p, country, headers, extra = {}) =>
+  post('/api/orders', { ...customer, country: 'Testland', items: [{ productId: p.id, size: '42', qty: 1 }], ...extra }, country, { ...signedIn(country), ...headers });
 
 const RUN = Date.now().toString(36);
-const made = { categories: [], products: {} };
+const made = { categories: [], products: {}, user: null };
+let session = ""; // login cookie of the temporary customer
 const restore = [];
 
 try {
@@ -90,7 +93,20 @@ try {
   });
   const rupees = (p) => 'Rs. ' + p.price.toLocaleString('en-PK');
   const usd = (p) => '$' + (p.priceUsdCents / 100).toFixed(2);
+  made.user = await prisma.user.create({ data: { name: customer.name, email: `qx-${RUN}@example.com`, passwordHash: 'not-a-login' } });
+  session = 'lidrah_token=' + (await new SignJWT({ uid: made.user.id, role: 'USER' }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('1h').sign(key));
   const { products } = made;
+
+  section('Login is required to order');
+  const anonymous = await post('/api/orders', { ...customer, items: [{ productId: products.A.id, size: '42', qty: 1 }] }, 'PK');
+  check('Order without login is refused', anonymous.status === 401 && !anonymous.body.orderNo, JSON.stringify(anonymous.body));
+  const fake = await post('/api/orders', { ...customer, items: [{ productId: products.A.id, size: '42', qty: 1 }] }, 'PK', { cookie: `${cookie.PK}; lidrah_token=forged` });
+  check('Order with a forged login is refused', fake.status === 401);
+  const checkoutOut = await get('/checkout', 'PK');
+  check('Checkout page sends visitors to login', [302, 303, 307].includes(checkoutOut.status), `status ${checkoutOut.status}`);
+  check('Checkout page opens when signed in', (await get('/checkout', null, signedIn('PK'))).status === 200);
+  const mine = await order(products.A, 'PK');
+  check('Signed-in order is saved to that account', (await prisma.order.findUnique({ where: { orderNo: mine.body.orderNo || '' } }))?.userId === made.user.id);
   const has = (body, p) => body.includes(`/products/${p.slug}"`) || body.includes(`/products/${p.slug}\\"`);
 
   section('Visibility, price, cart and checkout in each market');
@@ -132,7 +148,7 @@ try {
   section('Scenarios 5-6: direct access and API attempts');
   const blockedStock = () => prisma.variant.findFirst({ where: { productId: products.B.id } }).then((v) => v.stock);
   const stockBefore = await blockedStock();
-  const mixed = await post('/api/orders', { ...customer, items: [{ productId: products.A.id, size: '42', qty: 1 }, { productId: products.B.id, size: '42', qty: 1 }] }, 'US');
+  const mixed = await post('/api/orders', { ...customer, country: 'Testland', items: [{ productId: products.A.id, size: '42', qty: 1 }, { productId: products.B.id, size: '42', qty: 1 }] }, 'US', signedIn('US'));
   check('Mixed cart with one restricted item is rejected whole', mixed.status === 400 && !mixed.body.orderNo);
   check('Rejected checkout leaves stock unchanged', (await blockedStock()) === stockBefore);
   check('Checkout error does not reveal the product name', !JSON.stringify(mixed.body).includes(products.B.name));
@@ -203,6 +219,7 @@ try {
   await prisma.order.deleteMany({ where: { email: customer.email, items: { every: { productId: { in: ids } } } } });
   await prisma.product.deleteMany({ where: { id: { in: ids } } });
   await prisma.category.deleteMany({ where: { id: { in: made.categories.map((c) => c.id) } } });
+  if (made.user) await prisma.user.delete({ where: { id: made.user.id } });
   await prisma.$disconnect();
 }
 

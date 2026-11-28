@@ -6,6 +6,10 @@ import { getCountry } from '@/lib/country';
 import { availableProducts, currencyFor, isHome, isProductAvailable, localize } from '@/lib/availability';
 
 export async function POST(req) {
+  // only signed-in customers can order, checked here so it cannot be skipped
+  const user = await getUser();
+  if (!user) return NextResponse.json({ error: 'Please log in to place your order', login: true }, { status: 401 });
+
   const body = await req.json();
   const { name, email, phone, address, city, notes, items } = body;
   if (!name || !email || !phone || !address || !city) return NextResponse.json({ error: 'Please fill in all required fields' }, { status: 400 });
@@ -31,7 +35,6 @@ export async function POST(req) {
 
   const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
   const shipping = 0; // delivery is free in every market
-  const user = await getUser();
   const orderNo = 'LD' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10);
 
   const productIds = [...new Set(lines.map((l) => l.product.id))];
@@ -41,7 +44,7 @@ export async function POST(req) {
     if (allowed !== productIds.length) return null;
     const created = await tx.order.create({
       data: {
-        orderNo, userId: user?.id ?? null, name, email, phone, address, city, notes: notes || null,
+        orderNo, userId: user.id, name, email, phone, address, city, notes: notes || null,
         subtotal, shipping, total: subtotal + shipping, paymentMethod: 'COD',
         currency: currencyFor(country), country: deliverTo,
         items: {

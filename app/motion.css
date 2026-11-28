@@ -1,0 +1,132 @@
+/* =================================================================
+   Motion. Everything here is decoration: it is switched off for
+   visitors who ask their device for reduced motion.
+   ================================================================= */
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- pages and scrolling ---------- */
+  .page-in { animation: page-in .6s var(--ease) backwards; }
+  @keyframes page-in { from { opacity: 0; } }
+
+  /* `translate` is used so hover effects that use `transform` keep working */
+  [data-reveal='wait'] { opacity: 0; translate: 0 36px; }
+  [data-reveal='in'] {
+    opacity: 1; translate: 0 0;
+    transition: opacity .9s var(--ease) var(--delay, 0ms), translate .9s var(--ease) var(--delay, 0ms);
+  }
+  /* photos open like a curtain */
+  .cat img, .legacy-media img, .feature img { clip-path: inset(0 0 0 0); }
+  [data-reveal='wait'] img:not(.alt) { clip-path: inset(14% 0 0 0); scale: 1.12; }
+  [data-reveal='in'] img:not(.alt) {
+    clip-path: inset(0 0 0 0); scale: 1;
+    transition: clip-path 1.1s var(--ease) var(--delay, 0ms), scale 1.4s var(--ease) var(--delay, 0ms);
+  }
+  /* the thread under a heading stitches itself across */
+  [data-reveal='wait'] .rule { clip-path: inset(0 100% 0 0); }
+  [data-reveal='in'] .rule { clip-path: inset(0 0 0 0); transition: clip-path 1.2s var(--ease) .35s; }
+
+  /* ---------- header ---------- */
+  .hdr { transition: box-shadow .35s var(--ease), background-color .35s; }
+  .hdr-wrap, .logo img { transition: min-height .35s var(--ease), height .35s var(--ease); }
+  .logo img { animation: stitch-in 1.4s .15s var(--ease) backwards; }
+  @keyframes stitch-in { from { clip-path: inset(0 100% 0 0); opacity: .2; } to { clip-path: inset(0 0 0 0); } }
+  html[data-scrolled] .hdr { box-shadow: 0 12px 30px -22px rgba(40,26,14,.55); }
+  @media (min-width: 750px) {
+    html[data-scrolled] .hdr-wrap { min-height: 70px; }
+    html[data-scrolled] .hdr .logo img { height: 56px; }
+    html[data-scrolled] .cbar { top: 71px; }
+    .cbar { transition: top .35s var(--ease); }
+  }
+
+  /* dropdown columns arrive one after another */
+  .nav-item:hover .panel-group, .nav-item:focus-within .panel-group { animation: rise-in .5s var(--ease) backwards; }
+  .panel-group:nth-child(2) { animation-delay: .05s !important; }
+  .panel-group:nth-child(3) { animation-delay: .1s !important; }
+  .panel-group:nth-child(4) { animation-delay: .15s !important; }
+  .panel-group:nth-child(5) { animation-delay: .2s !important; }
+  .panel-group a { transition: color .15s var(--ease), translate .25s var(--ease); }
+  .panel-group a:hover { translate: 4px 0; }
+  @keyframes rise-in { from { opacity: 0; translate: 0 12px; } }
+
+  /* ---------- hero ---------- */
+  .slide.on .slide-img { animation: ken-burns 9s ease-out both; }
+  @keyframes ken-burns { from { scale: 1.16; } to { scale: 1; } }
+  .slide.on .slide-copy > * { animation: hero-rise 1s var(--ease) backwards; }
+  .slide.on .slide-copy h2 { animation-delay: .15s; }
+  .slide.on .slide-copy p { animation-delay: .35s; }
+  .slide.on .slide-actions { animation-delay: .55s; }
+  @keyframes hero-rise { from { opacity: 0; translate: 0 44px; filter: blur(8px); } }
+  .slide.on .slide-figure { animation: figure-in 1.2s .2s var(--ease) backwards; }
+  .slide-figure img { animation: float 7s ease-in-out infinite; }
+  @keyframes figure-in { from { opacity: 0; translate: 60px 0; scale: .94; } }
+  @keyframes float { 50% { translate: 0 -12px; } }
+  /* the active dot fills while the slide is showing */
+  .dots button.on { width: 44px; background: linear-gradient(var(--sand), var(--sand)) left / 0 100% no-repeat rgba(255,255,255,.35); animation: fill 6s linear forwards; }
+  @keyframes fill { to { background-size: 100% 100%; } }
+
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+
+  /* ---------- buttons: a sheen sweeps across ---------- */
+  .btn, .pill {
+    background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
+    background-size: 260% 100%; background-position: 160% 0; background-repeat: no-repeat;
+    transition: background-position .75s var(--ease), background-color .3s, color .3s, transform .25s var(--ease), box-shadow .3s;
+  }
+  .btn:hover:not(:disabled), .pill:hover:not(:disabled) { background-position: -60% 0; }
+  .pill-white, .btn-outline { background-image: linear-gradient(110deg, transparent 35%, rgba(176,122,72,.22) 50%, transparent 65%); }
+  @media (hover: hover) { .btn:hover:not(:disabled), .pill:hover:not(:disabled) { transform: translateY(-2px); } .feature .pill:hover { transform: translate(-50%, -2px); } }
+
+  /* ---------- cards ---------- */
+  .cat::before { transition: inset .5s var(--ease), border-color .5s; }
+  .cat span { transition: translate .5s var(--ease), letter-spacing .5s var(--ease); }
+  @media (hover: hover) {
+    .cat:hover::before { inset: 16px; border-color: var(--sand); }
+    .cat:hover span { translate: 0 -8px; letter-spacing: .06em; }
+    .hcard { transition: transform .45s var(--ease), box-shadow .45s var(--ease), border-color .45s; }
+    .hcard:hover { border-color: var(--sand); box-shadow: var(--shadow-lg); }
+    .pcard-media { transition: box-shadow .5s var(--ease), translate .5s var(--ease); }
+    .pcard:hover .pcard-media { translate: 0 -6px; box-shadow: var(--shadow-lg); }
+    .pcard h3 a { background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; transition: background-size .45s var(--ease), color .2s; }
+    .pcard:hover h3 a { background-size: 100% 1px; }
+    .swatches a { transition: translate .25s var(--ease), border-color .25s; }
+    .swatches a:hover { translate: 0 -3px; }
+    .benefit i { transition: rotate .8s var(--ease), background-color .4s, color .4s; }
+    .benefit:hover i { rotate: 360deg; background: var(--ink); color: var(--sand); }
+    .story:hover::before { border-color: var(--sand); }
+
+    /* product photos: zoom towards the pointer */
+    .gal img { transition: scale .6s var(--ease); transform-origin: var(--x, 50%) var(--y, 50%); }
+    .gal > div:hover img { scale: 1.75; transition-duration: .35s; }
+    .gal > div { cursor: zoom-in; }
+  }
+
+  /* ---------- drawers, cart and small touches ---------- */
+  .scrim { animation: fade .35s var(--ease) backwards; }
+  @keyframes fade { from { opacity: 0; } }
+  .sheet { animation-duration: .5s; }
+  .sheet .menu-sec, .sheet-body > div > div { animation: slide-item .55s var(--ease) backwards; }
+  .sheet .menu-sec:nth-child(2), .sheet-body > div > div:nth-child(2) { animation-delay: .07s; }
+  .sheet .menu-sec:nth-child(3), .sheet-body > div > div:nth-child(3) { animation-delay: .14s; }
+  .sheet .menu-sec:nth-child(4), .sheet-body > div > div:nth-child(4) { animation-delay: .21s; }
+  .sheet .menu-sec:nth-child(n+5), .sheet-body > div > div:nth-child(n+5) { animation-delay: .28s; }
+  @keyframes slide-item { from { opacity: 0; translate: 28px 0; } }
+
+  .count { animation: pop .55s var(--ease); }
+  .save.on svg { animation: pop .55s var(--ease); }
+  .size.on { animation: pop .35s var(--ease); }
+  @keyframes pop { 0% { scale: .6; } 55% { scale: 1.25; } 100% { scale: 1; } }
+
+  .acc > div { animation: rise-in .45s var(--ease); }
+  .wa-float { animation: halo 2.8s ease-out infinite; }
+  @keyframes halo { 0% { box-shadow: 0 0 0 0 rgba(37,211,102,.5); } 70%, 100% { box-shadow: 0 0 0 16px rgba(37,211,102,0); } }
+  .icon-btn { transition: background-color .25s, color .25s, translate .25s var(--ease); }
+  .icon-btn:hover { translate: 0 -2px; }
+}
+
+/* reading progress, drawn along the top like a thread */
+.scroll-thread { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-thread {
+    display: block; position: fixed; z-index: 80; top: 0; left: 0; right: 0; height: 2px; pointer-events: none;
+    background: linear-gradient(90deg, var(--accent), var(--sand)); transform-origin: left; transform: scaleX(var(--progress, 0));
+  }
+}

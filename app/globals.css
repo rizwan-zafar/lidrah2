@@ -417,13 +417,6 @@
 .locator aside { background: var(--ivory); }
 @media (min-width: 750px) { .locator { grid-template-columns: 340px 1fr; height: calc(100vh - 91px); } }
 
-/* gentle reveal on scroll, only where the browser supports it */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 32%; }
-    @keyframes rise { from { translate: 0 32px; } }
-  }
-}
 @media (prefers-reduced-motion: reduce) { .slide-thread path { animation: none; stroke-dashoffset: 0; } }
 
 /* drawings are shown whole; real photos fill the frame */
@@ -440,3 +433,12 @@
   .slide:not(.slide-art) { justify-content: flex-start; } /* column is reversed, so this sits the text at the bottom */
   .slide-shade { background: linear-gradient(to top, rgba(21,17,14,.92), rgba(21,17,14,.45) 45%, rgba(21,17,14,.1) 75%); }
 }
+
+/* a dropdown stays closed once something in it has been chosen */
+.nav .nav-item.shut > .panel { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
+.ftr-powered { font-weight: 600; letter-spacing: .12em; color: var(--sand); }
+.ftr-powered:hover { text-decoration: underline; }
+.wa-float { width: 58px; height: 58px; }
+
+/* leave room so the WhatsApp button does not cover the footer links */
+@media (min-width: 750px) { .ftr-wrap { padding-bottom: 92px; } }

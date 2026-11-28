@@ -18,6 +18,13 @@ export default function Header({ user, nav: items, hidden }) {
   const [q, setQ] = useState('');
   const account = user ? '/account' : '/account/login';
   const nav = useRef(null);
+  // a dropdown that was just used stays shut until the pointer leaves it
+  const [shut, setShut] = useState('');
+  const choose = (label) => (e) => {
+    if (!e.target.closest('a')) return;
+    setShut(label);
+    document.activeElement?.blur?.();
+  };
 
   // nudge any dropdown that would stick out past the edge of the window
   useEffect(() => {
@@ -55,7 +62,7 @@ export default function Header({ user, nav: items, hidden }) {
     router.push(`/search?q=${encodeURIComponent(term.trim())}`);
   };
 
-  const badge = count > 0 && <span className="count">{count}</span>;
+  const badge = count > 0 && <span key={count} className="count">{count}</span>;
 
   return (
     <>
@@ -64,7 +71,13 @@ export default function Header({ user, nav: items, hidden }) {
           <Logo />
           <nav ref={nav} className="nav" aria-label="Main navigation">
             {items.map((item) => (
-              <div key={item.label} className="nav-item">
+              <div
+                key={item.label}
+                className={`nav-item ${shut === item.label ? 'shut' : ''}`}
+                onClick={choose(item.label)}
+                onMouseLeave={() => setShut('')}
+                onKeyDown={(e) => e.key === 'Tab' && setShut('')}
+              >
                 <Link href={item.href} className={`nav-link ${item.sale ? 'sale' : ''}`}>
                   {item.label} <ChevronIcon size={12} />
                 </Link>
@@ -104,7 +117,7 @@ export default function Header({ user, nav: items, hidden }) {
               <Logo />
               <button className="icon-btn" onClick={() => setPanel('')} aria-label="Close menu"><CloseIcon /></button>
             </div>
-            <div className="sheet-body">
+            <div className="sheet-body" onClick={(e) => e.target.closest('a') && setPanel('')}>
               {items.map((item) => (
                 <details key={item.label} className="menu-sec">
                   <summary>{item.label}</summary>

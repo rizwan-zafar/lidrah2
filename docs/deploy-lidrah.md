@@ -58,7 +58,6 @@ URL-encode special characters in the database password (`@` → `%40`, `#` → `
 
 | Variable (not secret) | Value |
 | --- | --- |
-| `NEXT_PUBLIC_WHATSAPP` | your number, e.g. `923001234567` |
 | `NEXT_PUBLIC_SITE_NAME` | optional, defaults to `Lidrah` |
 | `GEO_COUNTRY_HEADER` | only behind Cloudflare: `cf-ipcountry` |
 
@@ -71,7 +70,7 @@ On Linux or WSL (not plain Windows):
 
 ```bash
 npm ci
-NEXT_PUBLIC_SITE_URL=https://yourdomain.com NEXT_PUBLIC_WHATSAPP=923001234567 ./scripts/cpanel-pack.sh
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com ./scripts/cpanel-pack.sh
 ```
 
 Upload `lidrah-cpanel.tar.gz` with File Manager, extract into `/home/YOURUSER/lidrah`, create `.env` there
@@ -82,10 +81,9 @@ NODE_ENV="production"
 DATABASE_URL="mysql://DBUSER:PASSWORD@127.0.0.1:3306/DBNAME"
 AUTH_SECRET="random-text-of-32-characters-or-more"
 NEXT_PUBLIC_SITE_URL="https://yourdomain.com"
-NEXT_PUBLIC_WHATSAPP="923001234567"
 ```
 
-`NEXT_PUBLIC_*` values are fixed when the site is built. Changing them needs a new build.
+Phone, WhatsApp and email are set in `lib/contact.js`. `NEXT_PUBLIC_*` values are fixed when the site is built. Changing them needs a new build.
 Do not set `GEO_DEV_COUNTRY` on the server (it is ignored there).
 
 ## 4. Uploaded photos (once)

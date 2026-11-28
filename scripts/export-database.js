@@ -29,9 +29,21 @@ const fixed = data.replace(/^(INSERT INTO |\/\*!\d+ ALTER TABLE )`([^`]+)`/gm, (
 
 const out = path.join(root, 'deploy');
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'lidrah-database.sql'),
-  `-- Lidrah: import once into an EMPTY database. Structure first, then catalogue and content.\n\n${schema}\n${fixed}`);
+// --replace writes a file that clears the Lidrah tables first (both spellings, so tables that were
+// imported earlier with lower-case names go too)
+const replace = process.argv.includes('--replace');
+const file = replace ? 'lidrah-database-replace.sql' : 'lidrah-database.sql';
+const drops = tables
+  .flatMap((t) => [...new Set([t, t.toLowerCase()])])
+  .map((t) => 'DROP TABLE IF EXISTS `' + t + '`;')
+  .join('\n');
+const header = replace
+  ? '-- Lidrah: WARNING, this DELETES all Lidrah tables, including accounts and orders, then recreates them.\n' +
+    '-- Back up first. Import only into the Lidrah database.\n\nSET FOREIGN_KEY_CHECKS = 0;\n' + drops + '\n'
+  : '-- Lidrah: import once into an EMPTY database. Structure first, then catalogue and content.\n';
+const footer = replace ? '\nSET FOREIGN_KEY_CHECKS = 1;\n' : '';
+fs.writeFileSync(path.join(out, file), `${header}\n${schema}\n${fixed}${footer}`);
 
 const uploads = path.join(root, 'public/uploads');
 if (fs.existsSync(uploads)) fs.cpSync(uploads, path.join(out, 'uploads'), { recursive: true });
-console.log(`Wrote deploy/lidrah-database.sql${fs.existsSync(uploads) ? ' and copied uploaded photos to deploy/uploads' : ''}`);
+console.log(`Wrote deploy/${file}${fs.existsSync(uploads) ? ' and copied uploaded photos to deploy/uploads' : ''}`);

@@ -66,7 +66,7 @@ export default async function Home() {
             <div><h2 className="h2">Shop by category</h2><span className="rule" /></div>
             <Link href="/collections/all" className="sec-link">View all styles →</Link>
           </div>
-          <div className="cats reveal">
+          <div className="cats">
             {tiles.map((t) => (
               <Link key={t.slug} href={`/collections/${t.slug}`} className="cat lift zoom">
                 <img src={t.image || '/placeholder.svg'} alt={t.name} />
@@ -81,7 +81,7 @@ export default async function Home() {
         <section className="sec">
           <div className="wrap">
             <Head eyebrow="Best sellers" title="What everyone is wearing" />
-            <div className="scroller reveal">
+            <div className="scroller">
               {best.map((row) => {
                 const p = localize(row, country);
                 const image = imgs(p)[0];
@@ -109,7 +109,7 @@ export default async function Home() {
       <section className="sec">
         <div className="wrap">
           <Head eyebrow="Comfort range" title="Shop premium sliders" lead="Cushioned underfoot, feather-light on and built for the heat." />
-          <div className="feature zoom reveal">
+          <div className="feature zoom">
             <img src="/photos/sliders-feature.jpg" alt="Sliders" />
             <Link href="/collections/sliders" className="pill pill-blue">Shop sliders →</Link>
           </div>
@@ -119,7 +119,7 @@ export default async function Home() {
 
       <section className="dark-bg sec">
         <div className="wrap legacy relative">
-          <div className="legacy-media zoom reveal"><img src="/photos/story.jpg" alt="Leather shoes up close" /></div>
+          <div className="legacy-media zoom"><img src="/photos/story.jpg" alt="Leather shoes up close" /></div>
           <div>
             <p className="eyebrow !text-brand-sand">Our story</p>
             <h2 className="h2 mt-3">Made for every step, stitched to last.</h2>

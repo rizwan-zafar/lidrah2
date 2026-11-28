@@ -1,0 +1,39 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+
+export default function AuthForm({ mode, next = '/account' }) {
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const isReg = mode === 'register';
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    const r = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) });
+    const d = await r.json();
+    setBusy(false);
+    if (!r.ok) return setErr(d.error || 'Failed');
+    // full reload so the server layout re-reads the session cookie
+    window.location.href = d.role === 'ADMIN' && next === '/account' ? '/admin' : next;
+  };
+
+  return (
+    <div className="container-x max-w-md py-16">
+      <h1 className="text-4xl">{isReg ? 'Create account' : 'Login'}</h1>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        {isReg && <div><label className="label">Name</label><input required className="input" value={f.name} onChange={set('name')} /></div>}
+        <div><label className="label">Email</label><input required type="email" className="input" value={f.email} onChange={set('email')} /></div>
+        {isReg && <div><label className="label">Phone</label><input className="input" value={f.phone} onChange={set('phone')} /></div>}
+        <div><label className="label">Password</label><input required type="password" className="input" value={f.password} onChange={set('password')} /></div>
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <button disabled={busy} className="btn w-full">{isReg ? 'Create account' : 'Login'}</button>
+      </form>
+      <p className="mt-4 text-sm">
+        {isReg ? <>Already have an account? <Link className="underline" href="/account/login">Login</Link></> : <>New here? <Link className="underline" href="/account/register">Create an account</Link></>}
+      </p>
+    </div>
+  );
+}

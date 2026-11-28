@@ -1,0 +1,51 @@
+import { Suspense } from 'react';
+import './globals.css';
+import CartProvider from '@/components/CartProvider';
+import CartDrawer from '@/components/CartDrawer';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import StoreOnly from '@/components/SiteChrome';
+import { getUser } from '@/lib/auth';
+import { getCountry, getHiddenCategories } from '@/lib/country';
+import { filterNav } from '@/lib/nav';
+import { currencyFor } from '@/lib/availability';
+
+// loaded with <link> because the bundler drops remote @import rules from stylesheets
+const FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: { default: 'Lidrah | Footwear & Accessories', template: '%s | Lidrah' },
+  description: 'Lidrah: crafted footwear, bags, accessories and fragrances. Delivery across Pakistan.',
+};
+
+export default async function RootLayout({ children }) {
+  const user = await getUser();
+  const country = await getCountry();
+  const hidden = await getHiddenCategories(country);
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS} />
+      </head>
+      <body>
+        <CartProvider currency={currencyFor(country)}>
+          <StoreOnly>
+            <div className="announce">Free delivery on all orders</div>
+            <Suspense>
+              <Header user={user ? { name: user.name } : null} nav={filterNav(hidden)} hidden={hidden} />
+            </Suspense>
+          </StoreOnly>
+          <main className="min-h-[60vh]">{children}</main>
+          <StoreOnly>
+            <Footer />
+          </StoreOnly>
+          <CartDrawer />
+        </CartProvider>
+      </body>
+    </html>
+  );
+}

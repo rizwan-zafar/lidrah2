@@ -1,0 +1,182 @@
+{
+  "products": {
+    "Aero Runner": {
+      "image": "/photos/aero-runner.jpg",
+      "color": "Olive"
+    },
+    "Pace Trainer": {
+      "image": "/photos/pace-trainer.jpg",
+      "color": "White"
+    },
+    "Street Knit": {
+      "image": "/photos/street-knit.jpg",
+      "color": "Black"
+    },
+    "Oxford Classic": {
+      "image": "/photos/oxford-classic.jpg",
+      "color": "Brown"
+    },
+    "Derby Heritage": {
+      "image": "/photos/derby-heritage.jpg",
+      "color": "Brown"
+    },
+    "Moccasin Driver": {
+      "image": "/photos/moccasin-driver.jpg",
+      "color": "Tan"
+    },
+    "Tassel Loafer": {
+      "image": "/photos/tassel-loafer.jpg",
+      "color": "Black"
+    },
+    "Trail Walker": {
+      "image": "/photos/trail-walker.jpg",
+      "color": "Tan"
+    },
+    "Everyday Casual": {
+      "image": "/photos/everyday-casual.jpg",
+      "color": "Brown"
+    },
+    "Peshawari Chappal": {
+      "image": "/photos/peshawari-chappal.jpg",
+      "color": "Black"
+    },
+    "Cloud Slider": {
+      "image": "/photos/cloud-slider.jpg",
+      "color": "Black"
+    },
+    "Sport Slider": {
+      "image": "/photos/sport-slider.jpg",
+      "color": "Brown"
+    },
+    "Leather Sandal": {
+      "image": "/photos/leather-sandal.jpg",
+      "color": "Grey"
+    },
+    "Home Slipper": {
+      "image": "/photos/home-slipper.jpg",
+      "color": "Grey"
+    },
+    "Court Elegance": {
+      "image": "/photos/court-elegance.jpg",
+      "color": "Beige"
+    },
+    "Satin Slipper": {
+      "image": "/photos/satin-slipper.jpg",
+      "color": "White"
+    },
+    "Strap Sandal": {
+      "image": "/photos/strap-sandal.jpg",
+      "color": "Beige"
+    },
+    "Soft Slider": {
+      "image": "/photos/soft-slider.jpg",
+      "color": "Tan"
+    },
+    "City Loafer": {
+      "image": "/photos/city-loafer.jpg",
+      "color": "Tan"
+    },
+    "Everyday Sneaker": {
+      "image": "/photos/everyday-sneaker.jpg",
+      "color": "Multi"
+    },
+    "Ankle Boot": {
+      "image": "/photos/ankle-boot.jpg",
+      "color": "Black"
+    },
+    "Structured Tote": {
+      "image": "/photos/structured-tote.jpg",
+      "color": "Tan"
+    },
+    "Mini Shoulder Bag": {
+      "image": "/photos/mini-shoulder-bag.jpg",
+      "color": "Black"
+    },
+    "Skool Peshawari": {
+      "image": "/photos/skool-peshawari.jpg",
+      "color": "Brown"
+    },
+    "Skool Shoe": {
+      "image": "/photos/skool-shoe.jpg",
+      "color": "Brown"
+    },
+    "Kids Sandal": {
+      "image": "/photos/kids-sandal.jpg",
+      "color": "Pink"
+    },
+    "Leather Wallet": {
+      "image": "/photos/leather-wallet.jpg",
+      "color": "Brown"
+    },
+    "Classic Belt": {
+      "image": "/photos/classic-belt.jpg",
+      "color": "Brown"
+    },
+    "Comfort Socks (3 pack)": {
+      "image": "/photos/comfort-socks.jpg",
+      "color": "Multi"
+    },
+    "Leather Care Kit": {
+      "image": "/photos/leather-care-kit.jpg",
+      "color": "Natural"
+    },
+    "Noir Eau de Parfum": {
+      "image": "/photos/noir-parfum.jpg",
+      "color": "Black"
+    },
+    "Rose Eau de Parfum": {
+      "image": "/photos/rose-parfum.jpg",
+      "color": "Clear"
+    },
+    "Vanilla Body Mist": {
+      "image": "/photos/vanilla-body-mist.jpg",
+      "color": "Clear"
+    },
+    "Beach Flip Flop": {
+      "image": "/photos/beach-flip-flop.jpg",
+      "color": "Black"
+    },
+    "Breeze Casual": {
+      "image": "/photos/breeze-casual.jpg",
+      "color": "Tan"
+    }
+  },
+  "categories": {
+    "sneakers": "/photos/pace-trainer.jpg",
+    "casual": "/photos/trail-walker.jpg",
+    "formal": "/photos/photo-2.jpg",
+    "sandals": "/photos/peshawari-chappal.jpg",
+    "slippers": "/photos/home-slipper.jpg",
+    "sliders": "/photos/soft-slider.jpg",
+    "sports-shoes": "/photos/aero-runner.jpg",
+    "loafers": "/photos/moccasin-driver.jpg",
+    "peshawari": "/photos/leather-sandal.jpg",
+    "boots": "/photos/photo-58.jpg",
+    "court-shoes": "/photos/court-elegance.jpg",
+    "flip-flop": "/photos/beach-flip-flop.jpg",
+    "school-shoes": "/photos/skool-shoe.jpg",
+    "bags": "/photos/photo-78.jpg",
+    "wallets": "/photos/leather-wallet.jpg",
+    "belts": "/photos/photo-88.jpg",
+    "socks": "/photos/photo-96.jpg",
+    "shoe-care": "/photos/leather-care-kit.jpg",
+    "perfumes": "/photos/rose-parfum.jpg",
+    "body-mists": "/photos/vanilla-body-mist.jpg"
+  },
+  "collections": {
+    "xceed": "/photos/everyday-sneaker.jpg",
+    "ecosole": "/photos/trail-walker.jpg",
+    "flex": "/photos/street-knit.jpg",
+    "skoolers": "/photos/photo-29.jpg",
+    "summer-edit": "/photos/photo-40.jpg"
+  },
+  "banners": {
+    "Friday Sale": "/photos/banner-sale.jpg",
+    "New Season, New Steps": "/photos/banner-new-season.jpg"
+  },
+  "blogs": {
+    "How to choose the perfect pair": "/photos/derby-heritage.jpg",
+    "Caring for leather shoes": "/photos/leather-care-kit.jpg",
+    "Summer to winter: transitional shoes": "/photos/photo-60.jpg"
+  }
+}

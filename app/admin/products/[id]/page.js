@@ -1,0 +1,75 @@
+import { notFound } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
+import ColourPanel from './ColourPanel';
+import ColourRows from './ColourRows';
+import ProductForm from './ProductForm';
+import { ProductMarkets } from '@/components/MarketFields';
+import { marketLabel } from '@/lib/availability';
+
+export default async function ProductPage(props) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
+  const isNew = params.id === 'new';
+  const [p, categories, collections] = await Promise.all([
+    isNew ? null : prisma.product.findUnique({ where: { id: parseInt(params.id) }, include: { variants: true, collections: true } }),
+    prisma.category.findMany({ orderBy: { name: 'asc' } }),
+    prisma.collection.findMany({ orderBy: { name: 'asc' } }),
+  ]);
+  if (!isNew && !p) notFound();
+  const colours = isNew ? [] : await prisma.product.findMany({ where: { name: p.name, gender: p.gender }, include: { variants: true }, orderBy: { id: 'asc' } });
+  const selCols = new Set((p?.collections || []).map((c) => c.id));
+  const sizes = (p?.variants || []).map((v) => `${v.size}:${v.stock}`).join('\n');
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="text-3xl">{isNew ? 'Add product' : `Edit: ${p.name}${p.color ? ` (${p.color})` : ''}`}</h1>
+      {searchParams?.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{searchParams.error}</p>}
+      {searchParams?.saved && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{searchParams.saved === 'colour' ? 'Colour added.' : 'Product saved. You can add more colours below.'}</p>}
+      {isNew ? <p className="mt-2 text-sm text-neutral-500">To sell this product in several colours, use “More colours” near the bottom of this page.</p> : <ColourPanel key={`colours-${p.id}`} product={p} colours={colours} />}
+      <ProductForm key={`form-${p?.id || 'new'}`}>
+        {!isNew && <input type="hidden" name="id" value={p.id} />}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className="label">Name</label><input required name="name" defaultValue={p?.name} className="input" /></div>
+          <div><label className="label">SKU</label><input required name="sku" defaultValue={p?.sku} className="input" /></div>
+          <div>
+            <label className="label">Gender</label>
+            <select name="gender" defaultValue={p?.gender || 'UNISEX'} className="input">
+              {['MEN', 'WOMEN', 'KIDS', 'UNISEX'].map((g) => <option key={g}>{g}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label">Category</label>
+            <select name="categoryId" defaultValue={p?.categoryId ?? ''} className="input">
+              <option value="">— none —</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.inPakistan && c.isWorldwide ? '' : ` (${marketLabel(c)} only)`}</option>)}
+            </select>
+          </div>
+          <div><label className="label">Colour</label><input name="color" defaultValue={p?.color || ''} className="input" /></div>
+        </div>
+        <ProductMarkets product={p} />
+        <div><label className="label">Description</label><textarea name="description" rows={4} defaultValue={p?.description || ''} className="input" /></div>
+        <div><label className="label">Image URLs (one per line)</label><textarea name="images" rows={3} defaultValue={p?.images || ''} className="input" /></div>
+        <div><label className="label">…or upload images</label><input type="file" name="files" multiple accept="image/*" /></div>
+        <div><label className="label">Sizes & stock (one per line, size:stock)</label><textarea name="sizes" rows={5} defaultValue={sizes} placeholder={'40:10\n41:10\n42:5'} className="input font-mono" /></div>
+        <div>
+          <label className="label">Collections</label>
+          <div className="flex flex-wrap gap-4 text-sm">
+            {collections.map((c) => (
+              <label key={c.id} className="flex items-center gap-2"><input type="checkbox" name="collections" value={c.id} defaultChecked={selCols.has(c.id)} />{c.name}</label>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-6 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" name="isActive" defaultChecked={p ? p.isActive : true} /> Active</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="isNew" defaultChecked={p?.isNew} /> New arrival</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="isBestSeller" defaultChecked={p?.isBestSeller} /> Best seller</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="isFeatured" defaultChecked={p?.isFeatured} /> Featured</label>
+        </div>
+        {isNew && <ColourRows />}
+        {colours.length > 1 && (
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="applyToColours" /> Also apply prices, availability, description, category and collections to all {colours.length} colours</label>
+        )}
+      </ProductForm>
+    </div>
+  );
+}

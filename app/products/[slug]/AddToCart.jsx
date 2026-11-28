@@ -1,0 +1,76 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useCart } from '@/components/CartProvider';
+import { HeartIcon } from '@/components/Icons';
+import { money } from '@/lib/utils';
+
+const WISHLIST = 'lidrah_wishlist';
+const readSaved = () => {
+  try { return JSON.parse(localStorage.getItem(WISHLIST) || '[]'); } catch { return []; }
+};
+
+export default function AddToCart({ product, variants, image }) {
+  const { add } = useCart();
+  const only = variants.length === 1 && variants[0].stock > 0 ? variants[0].size : '';
+  const [size, setSize] = useState(only);
+  const [err, setErr] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const stock = variants.find((v) => v.size === size)?.stock;
+  const soldOut = variants.every((v) => v.stock <= 0);
+
+  useEffect(() => setSaved(readSaved().includes(product.id)), [product.id]);
+
+  const toggleSaved = () => {
+    const rest = readSaved().filter((id) => id !== product.id);
+    try { localStorage.setItem(WISHLIST, JSON.stringify(saved ? rest : [...rest, product.id])); } catch {}
+    setSaved(!saved);
+  };
+
+  const submit = () => {
+    if (!size) {
+      setErr(false);
+      requestAnimationFrame(() => setErr(true));
+      document.getElementById('sizes')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    setErr(false);
+    add({ productId: product.id, slug: product.slug, name: product.name, color: product.color, price: product.price, currency: product.currency, image, size });
+  };
+
+  return (
+    <>
+      <div className="opt" id="sizes">
+        <div className="opt-label">
+          <span>Select size</span>
+          <Link href="/pages/shoe-size-guide" className="text-xs font-medium text-brand-accent hover:underline">Size chart</Link>
+        </div>
+        <div className={`sizes ${err ? 'shake' : ''}`}>
+          {variants.map((v) => (
+            <button key={v.id} className={`size ${size === v.size ? 'on' : ''}`} disabled={v.stock <= 0} aria-pressed={size === v.size} onClick={() => { setSize(v.size); setErr(false); }}>
+              {v.size}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 min-h-[1.2em] text-xs" role="status">
+          {err ? <span className="text-red-600">Please select a size</span>
+            : stock > 0 && stock <= 3 ? <span className="font-medium text-orange-700">Only {stock} left</span>
+            : <span className="text-brand/55">True to size: take your usual size.</span>}
+        </p>
+      </div>
+
+      <div className="cta">
+        <button className="btn" onClick={submit} disabled={soldOut}>{soldOut ? 'Sold out' : 'Add to cart'}</button>
+        <button className={`save ${saved ? 'on' : ''}`} onClick={toggleSaved} aria-pressed={saved} aria-label="Save to wishlist"><HeartIcon /></button>
+      </div>
+
+      <div className="mcta">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold">{money(product.price, product.currency)}</p>
+          <p className="text-[11px] text-brand/55">{size ? `Size ${size}` : 'Select a size'}</p>
+        </div>
+        <button className="btn !py-3" onClick={submit} disabled={soldOut}>{soldOut ? 'Sold out' : 'Add to cart'}</button>
+      </div>
+    </>
+  );
+}

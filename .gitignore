@@ -3,3 +3,7 @@ node_modules
 .env
 .env.local
 public/uploads
+.claude/
+deploy/
+*.tar.gz
+*.partial

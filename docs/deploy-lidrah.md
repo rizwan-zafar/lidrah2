@@ -1,0 +1,127 @@
+# Deploying Lidrah to cPanel
+
+Project-specific steps. Background is in [deployment-cpanel-nextjs-mysql.md](deployment-cpanel-nextjs-mysql.md).
+
+Replace `YOURUSER`, `lidrah` and `yourdomain.com` with your own values.
+
+## 1. Database (once)
+
+1. cPanel > **MySQL Databases**: create a database and a user, and give the user **All Privileges**.
+2. On your PC: `npm run db:export` writes `deploy/lidrah-database.sql`.
+3. cPanel > **phpMyAdmin**: select the new, empty database > **Import** that file.
+4. Create your admin account. On your PC (PowerShell):
+
+   ```powershell
+   $env:ADMIN_PASSWORD="a-long-password-of-your-own"; node scripts/create-admin.js you@yourdomain.com --sql
+   ```
+
+   Paste the printed SQL into phpMyAdmin > **SQL** and run it.
+
+The export contains products, categories, pages and other content. It leaves out accounts, orders and subscribers.
+**Never run `npm run db:setup` or `npm run db:seed` on the live site**: they are for sample data.
+
+## 2. Node.js app (once)
+
+cPanel > **Setup Node.js App** > Create:
+
+| Setting | Value |
+| --- | --- |
+| Node.js version | 24 (must match `NODE_VERSION` in the workflow) |
+| Application mode | Production |
+| Application root | `lidrah` (that is `/home/YOURUSER/lidrah`, outside `public_html`) |
+| Application URL | your domain |
+| Startup file | `server.js` |
+
+Do not click **Run NPM Install**: packages arrive ready-built. Copy the "source .../activate" path shown at the top.
+Turn on **AutoSSL** for the domain: logins only work over HTTPS.
+
+## 3a. Automatic deploy with GitHub Actions
+
+1. cPanel > **SSH Access**: generate or import a key and **Authorize** it.
+2. GitHub > repository > Settings > Secrets and variables > Actions.
+
+| Secret | Value |
+| --- | --- |
+| `CPANEL_HOST` | server hostname or IP |
+| `CPANEL_USERNAME` | cPanel user name |
+| `CPANEL_PORT` | SSH port, usually `22` |
+| `CPANEL_SSH_KEY` | the whole private key |
+| `CPANEL_SSH_PASSPHRASE` | only if the key has one |
+| `CPANEL_KNOWN_HOSTS` | recommended: output of `ssh-keyscan -p 22 your-host` |
+| `CPANEL_APP_PATH` | `/home/YOURUSER/lidrah` |
+| `CPANEL_NODEVENV` | `/home/YOURUSER/nodevenv/lidrah/24/bin/activate` |
+| `ENV_DATABASE_URL` | `mysql://DBUSER:PASSWORD@127.0.0.1:3306/DBNAME` |
+| `ENV_AUTH_SECRET` | random text, 32+ characters |
+| `ENV_NEXT_PUBLIC_SITE_URL` | `https://yourdomain.com` |
+
+URL-encode special characters in the database password (`@` → `%40`, `#` → `%23`, `&` → `%26`, `'` → `%27`).
+
+| Variable (not secret) | Value |
+| --- | --- |
+| `NEXT_PUBLIC_WHATSAPP` | your number, e.g. `923001234567` |
+| `NEXT_PUBLIC_SITE_NAME` | optional, defaults to `Lidrah` |
+| `GEO_COUNTRY_HEADER` | only behind Cloudflare: `cf-ipcountry` |
+
+3. Commit and push to `master` (or run **Deploy to cPanel** from the Actions tab).
+   Each push to `main` or `master` deploys.
+
+## 3b. Manual deploy instead
+
+On Linux or WSL (not plain Windows):
+
+```bash
+npm ci
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com NEXT_PUBLIC_WHATSAPP=923001234567 ./scripts/cpanel-pack.sh
+```
+
+Upload `lidrah-cpanel.tar.gz` with File Manager, extract into `/home/YOURUSER/lidrah`, create `.env` there
+(see below), then **Restart** in Setup Node.js App.
+
+```env
+NODE_ENV="production"
+DATABASE_URL="mysql://DBUSER:PASSWORD@127.0.0.1:3306/DBNAME"
+AUTH_SECRET="random-text-of-32-characters-or-more"
+NEXT_PUBLIC_SITE_URL="https://yourdomain.com"
+NEXT_PUBLIC_WHATSAPP="923001234567"
+```
+
+`NEXT_PUBLIC_*` values are fixed when the site is built. Changing them needs a new build.
+Do not set `GEO_DEV_COUNTRY` on the server (it is ignored there).
+
+## 4. Uploaded photos (once)
+
+Upload the files in `deploy/uploads/` to `/home/YOURUSER/lidrah/public/uploads/`.
+Deploys never delete that folder. Include it in your backups.
+
+## 5. Check the live site
+
+- [ ] Home page, a product page and `/_next/static/...` styles load over `https://`.
+- [ ] Sign in to `/admin`, upload a photo and confirm it shows in the store.
+- [ ] Place a test order, check it in admin, then cancel it.
+- [ ] From Pakistan you see rupee prices. From another country (or a VPN) you see US$ prices.
+- [ ] Country cannot be faked. From **outside Pakistan**, run
+      `curl -s -D - -o /dev/null -H "X-Forwarded-For: 39.32.0.1" https://yourdomain.com/`
+      and then open a Pakistan-only product with the returned cookie: it must show "not found".
+      If it opens, set `GEO_COUNTRY_HEADER` through Cloudflare, or ask the host which header carries the visitor's address.
+- [ ] If every visitor is treated as international, the server is not receiving visitor addresses: same fix.
+
+## Later database changes
+
+Back up first. With SSH, in the app folder (after activating the Node environment):
+
+```bash
+npx prisma migrate resolve --applied 0_init   # once, because the first import was done by hand
+npx prisma migrate deploy
+```
+
+Without SSH, import the new `migration.sql` with phpMyAdmin.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| Error about `AUTH_SECRET` | Set a long random value in `.env`, restart |
+| Pages show errors, home fails | Check `DATABASE_URL` (127.0.0.1, encoded password), restart |
+| "Table ... doesn't exist" | Import `deploy/lidrah-database.sql`; table names are case-sensitive |
+| 503 or app not starting | Read the log in Setup Node.js App / `stderr.log`; confirm Node 24 is selected |
+| Restart fails mentioning `node_modules` | CloudLinux expects a symlink: restart with `touch tmp/restart.txt` instead, or ask the host |

@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { PrismaClient } from '@prisma/client';
 import { SignJWT } from 'jose';
+import adapter from '../lib/db-adapter.cjs';
 
 for (const line of readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)) {
   const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
@@ -15,7 +16,7 @@ const BASE = process.env.TEST_BASE_URL || 'http://localhost:3000';
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE)) throw new Error('Run these tests against a local server only.');
 if (process.env.GEO_DEV_COUNTRY && !process.env.TEST_BASE_URL) throw new Error('GEO_DEV_COUNTRY overrides detection in development. Test a production server (see the top of this file).');
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: adapter.createAdapter() });
 const COOKIE = 'lidrah_country';
 const key = new TextEncoder().encode(process.env.AUTH_SECRET || 'dev-secret-change-me');
 const token = (c, secret = key) => new SignJWT({ c, use: 'geo' }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1h').sign(secret);

@@ -16,6 +16,7 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
+  ...(process.env.NEXT_PUBLIC_SITE_URL && { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) }),
   title: { default: 'Lidrah | Footwear & Accessories', template: '%s | Lidrah' },
   description: 'Lidrah: crafted footwear, bags, accessories and fragrances. Delivery across Pakistan.',
 };

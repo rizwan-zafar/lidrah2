@@ -6,6 +6,7 @@ import path from 'path';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { slugify } from '@/lib/utils';
+import { IMAGE_TYPES } from '@/lib/uploads';
 
 const s = (fd, k) => String(fd.get(k) ?? '').trim();
 const n = (fd, k) => { const v = parseInt(s(fd, k)); return isNaN(v) ? null : v; };
@@ -21,6 +22,7 @@ async function saveUploads(fd, field = 'files') {
   await mkdir(dir, { recursive: true });
   for (const f of files) {
     const ext = (path.extname(f.name) || '.jpg').toLowerCase().replace(/[^.a-z0-9]/g, '');
+    if (!IMAGE_TYPES[ext]) continue; // photos only
     const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
     await writeFile(path.join(dir, name), Buffer.from(await f.arrayBuffer()));
     out.push('/uploads/' + name);

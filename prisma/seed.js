@@ -1,6 +1,8 @@
+require('@next/env').loadEnvConfig(process.cwd(), true);
 const { PrismaClient } = require('@prisma/client');
+const { createAdapter } = require('../lib/db-adapter.cjs');
 const bcrypt = require('bcryptjs');
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createAdapter() });
 
 const IMG = '/placeholder.svg';
 const SHAPES = {
@@ -78,6 +80,10 @@ const products = [
 ];
 
 async function main() {
+  const live = process.env.NODE_ENV === 'production' || (await prisma.order.count()) > 0;
+  if (live && process.env.ALLOW_DESTRUCTIVE_SEED !== 'yes') {
+    throw new Error('Refusing to seed: this deletes products and orders, and this looks like a live store. Set ALLOW_DESTRUCTIVE_SEED=yes to force it.');
+  }
   // wipe (idempotent re-seed)
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();

@@ -74,3 +74,7 @@ npx next start -p 3100
 # in a second terminal (PowerShell)
 $env:TEST_BASE_URL="http://localhost:3100"; node scripts/test-availability.mjs
 ```
+
+## Deployment
+
+cPanel steps are in [docs/deploy-lidrah.md](docs/deploy-lidrah.md). Production starts with `npm start` (`node server.js`).

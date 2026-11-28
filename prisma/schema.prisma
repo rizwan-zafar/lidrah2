@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  // no native query engine on the server: queries go through the mariadb driver adapter
+  engineType = "client"
 }
 
 datasource db {
@@ -39,14 +41,14 @@ model User {
 }
 
 model Category {
-  id           Int          @id @default(autoincrement())
-  name         String
-  slug         String       @unique
-  image        String?
-  sortOrder    Int          @default(0)
-  inPakistan   Boolean @default(true)
-  isWorldwide  Boolean @default(true)
-  products     Product[]
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String    @unique
+  image       String?
+  sortOrder   Int       @default(0)
+  inPakistan  Boolean   @default(true)
+  isWorldwide Boolean   @default(true)
+  products    Product[]
 }
 
 model Collection {
@@ -59,30 +61,30 @@ model Collection {
 }
 
 model Product {
-  id           Int          @id @default(autoincrement())
-  name         String
-  slug         String       @unique
-  sku          String       @unique
-  description  String?      @db.Text
-  price        Int
-  comparePrice Int?
-  gender       Gender       @default(UNISEX)
-  images       String       @db.Text
-  color        String?
-  isFeatured   Boolean      @default(false)
-  isBestSeller Boolean      @default(false)
-  isNew        Boolean      @default(false)
-  isActive     Boolean      @default(true)
-  inPakistan   Boolean      @default(true)
-  isWorldwide  Boolean      @default(true)
+  id                   Int          @id @default(autoincrement())
+  name                 String
+  slug                 String       @unique
+  sku                  String       @unique
+  description          String?      @db.Text
+  price                Int
+  comparePrice         Int?
+  gender               Gender       @default(UNISEX)
+  images               String       @db.Text
+  color                String?
+  isFeatured           Boolean      @default(false)
+  isBestSeller         Boolean      @default(false)
+  isNew                Boolean      @default(false)
+  isActive             Boolean      @default(true)
+  inPakistan           Boolean      @default(true)
+  isWorldwide          Boolean      @default(true)
   priceUsdCents        Int?
   comparePriceUsdCents Int?
-  categoryId   Int?
-  category     Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  collections  Collection[]
-  variants     Variant[]
-  orderItems   OrderItem[]
-  createdAt    DateTime     @default(now())
+  categoryId           Int?
+  category             Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  collections          Collection[]
+  variants             Variant[]
+  orderItems           OrderItem[]
+  createdAt            DateTime     @default(now())
 
   @@index([categoryId])
   @@index([inPakistan])

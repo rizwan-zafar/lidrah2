@@ -1,3 +1,5 @@
 # scripts run on the Linux server
 *.sh text eol=lf
 *.yml text eol=lf
+# git hooks are shell scripts
+.githooks/* text eol=lf

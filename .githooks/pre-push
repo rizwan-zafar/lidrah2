@@ -1,0 +1,29 @@
+#!/bin/sh
+# Runs before every "git push": the project must build, otherwise nothing is pushed.
+# Switched on by scripts/setup-hooks.js (runs with "npm install").
+
+# only deleting a remote branch? then there is nothing to build
+has_code=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in
+    *[!0]*) has_code=1 ;;
+  esac
+done
+[ "$has_code" = 1 ] || exit 0
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo ""
+  echo "Note: you have uncommitted changes. The build checks your folder as it is now,"
+  echo "but only committed changes are pushed."
+fi
+
+echo ""
+echo "Checking the build before pushing (this takes a minute or two)..."
+if ! npm run build; then
+  echo ""
+  echo "BUILD FAILED. Nothing was pushed. Fix the error above, commit, and push again."
+  exit 1
+fi
+
+echo ""
+echo "Build passed. Pushing..."

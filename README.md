@@ -75,6 +75,12 @@ npx next start -p 3100
 $env:TEST_BASE_URL="http://localhost:3100"; node scripts/test-availability.mjs
 ```
 
+## Build check before push
+
+`npm install` switches on a git hook that runs `npm run build` before every `git push`. If the build fails,
+nothing is pushed. To switch it on without reinstalling, run `npm run prepare`.
+In an emergency, `git push --no-verify` skips the check.
+
 ## Deployment
 
 cPanel steps are in [docs/deploy-lidrah.md](docs/deploy-lidrah.md). Production starts with `npm start` (`node server.js`).

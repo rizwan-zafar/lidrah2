@@ -8,6 +8,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import StoreOnly from '@/components/SiteChrome';
 import MarketWatch from '@/components/MarketWatch';
+import WelcomeToast from '@/components/WelcomeToast';
 import { getUser } from '@/lib/auth';
 import { getCountry, getHiddenCategories } from '@/lib/country';
 import { filterNav } from '@/lib/nav';
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }) {
             <Footer />
           </StoreOnly>
           <CartDrawer />
+          <WelcomeToast />
         </CartProvider>
       </body>
     </html>

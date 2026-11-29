@@ -2,6 +2,10 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
 import { updateOrderStatus } from '../../actions';
+import { mailEnabled } from '@/lib/mail';
+import Link from 'next/link';
+import ConfirmButton from '@/components/ConfirmButton';
+import { deleteOrder, updateOrder } from '../../manage';
 
 export default async function AdminOrder(props) {
   const params = await props.params;
@@ -15,6 +19,7 @@ export default async function AdminOrder(props) {
       <h1 className="text-3xl">Order {o.orderNo}</h1>
       <p className="mt-1 text-sm text-neutral-500">{o.createdAt.toLocaleString('en-GB')} · {card ? 'Card (Stripe)' : 'Cash on delivery'}</p>
       {searchParams?.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{searchParams.error}</p>}
+      {searchParams?.saved === 'order' && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">Order saved.</p>}
       {card && (
         <p className={`mt-4 rounded-xl p-3 text-sm ${paid && o.status !== 'CANCELLED' ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'}`}>
           {!paid ? 'NOT PAID. Do not ship this order.'
@@ -31,9 +36,12 @@ export default async function AdminOrder(props) {
         </select>
         <button className="btn">Update status</button>
       </form>
+      <p className="mt-2 text-xs text-neutral-500">
+        {mailEnabled() ? `A change of status is emailed to ${o.email}.` : 'Email is not set up, so the customer is not told about status changes.'}
+      </p>
 
       <div className="mt-8 grid gap-6 text-sm sm:grid-cols-2">
-        <div className="border p-4"><h3 className="mb-2 text-lg">Customer</h3><p>{o.name}</p><p>{o.email}</p><p>{o.phone}</p></div>
+        <div className="border p-4"><h3 className="mb-2 text-lg">Customer</h3><p>{o.name}</p><p>{o.email}</p><p>{o.phone}</p>{o.userId && <Link href={`/admin/customers/${o.userId}`} className="mt-2 inline-block text-brand-accent underline">View customer</Link>}</div>
         <div className="border p-4"><h3 className="mb-2 text-lg">Ship to</h3><p>{o.address}</p><p>{o.city}, {o.country}</p>{o.notes && <p className="mt-2 text-neutral-500">Note: {o.notes}</p>}</div>
       </div>
 
@@ -48,6 +56,26 @@ export default async function AdminOrder(props) {
       <div className="mt-4 space-y-1 text-right text-sm">
         <p>Subtotal: {money(o.subtotal, o.currency)}</p><p>Shipping: {money(o.shipping, o.currency)}</p><p className="text-base font-semibold">Total: {money(o.total, o.currency)}</p>
       </div>
+
+      <details id="edit" className="mt-8 border p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Edit delivery details</summary>
+        <form key={[o.name, o.phone, o.address, o.city, o.country, o.notes].join('|')} action={updateOrder} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="id" value={o.id} />
+          <div><label className="label" htmlFor="name">Name</label><input id="name" required maxLength={100} name="name" defaultValue={o.name} className="input" /></div>
+          <div><label className="label" htmlFor="phone">Phone</label><input id="phone" required maxLength={30} name="phone" defaultValue={o.phone} className="input" /></div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="address">Address</label><input id="address" required maxLength={500} name="address" defaultValue={o.address} className="input" /></div>
+          <div><label className="label" htmlFor="city">City</label><input id="city" required maxLength={100} name="city" defaultValue={o.city} className="input" /></div>
+          <div><label className="label" htmlFor="country">Country</label><input id="country" required maxLength={60} name="country" defaultValue={o.country} className="input" /></div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="notes">Notes</label><textarea id="notes" rows={3} maxLength={2000} name="notes" defaultValue={o.notes || ''} className="input" /></div>
+          <div className="sm:col-span-2"><button className="btn">Save order</button></div>
+        </form>
+      </details>
+
+      <form action={deleteOrder} className="mt-6">
+        <input type="hidden" name="id" value={o.id} />
+        <ConfirmButton message={`Delete order ${o.orderNo} for good?${paid ? ' It was paid by card: deleting it does not refund the money.' : ''}`}>Delete this order</ConfirmButton>
+        <p className="mt-1 text-xs text-neutral-500">Stock is returned if the order is pending or confirmed. The customer is not emailed.</p>
+      </form>
     </div>
   );
 }

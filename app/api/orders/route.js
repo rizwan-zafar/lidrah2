@@ -4,6 +4,8 @@ import { getUser } from '@/lib/auth';
 import { imgs } from '@/lib/utils';
 import { getCountry } from '@/lib/country';
 import { availableProducts, currencyFor, isHome, isProductAvailable, localize } from '@/lib/availability';
+import { needsVerification } from '@/lib/verify';
+import { queueOrderEmail } from '@/lib/emails';
 import { createPaymentSession, releaseOrder, siteUrl, stripeEnabled, sweepAbandoned } from '@/lib/payments';
 
 export async function POST(req) {
@@ -11,9 +13,12 @@ export async function POST(req) {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: 'Please log in to place your order', login: true }, { status: 401 });
 
+  if (needsVerification(user)) return NextResponse.json({ error: 'Please confirm your email address before ordering', verify: true }, { status: 403 });
+
   const body = await req.json();
-  const { name, email, phone, address, city, notes, items } = body;
-  if (!name || !email || !phone || !address || !city) return NextResponse.json({ error: 'Please fill in all required fields' }, { status: 400 });
+  const { name, phone, address, city, notes, items } = body;
+  const email = user.email; // always the account's address, never one sent by the browser
+  if (!name || !phone || !address || !city) return NextResponse.json({ error: 'Please fill in all required fields' }, { status: 400 });
   if (!Array.isArray(items) || items.length === 0) return NextResponse.json({ error: 'Your cart is empty' }, { status: 400 });
 
   // Re-price everything from the database; never trust client prices.
@@ -77,7 +82,10 @@ export async function POST(req) {
   await prisma.user
     .update({ where: { id: user.id }, data: { phone, address, city, country: deliverTo } })
     .catch((error) => console.error(`Could not save delivery details for ${order.orderNo}: ${error.message}`));
-  if (!byCard) return NextResponse.json({ ok: true, orderNo: order.orderNo });
+  if (!byCard) {
+    queueOrderEmail(order.id, 'placed'); // card orders are emailed once the payment arrives
+    return NextResponse.json({ ok: true, orderNo: order.orderNo });
+  }
 
   try {
     const session = await createPaymentSession(order, siteUrl(req));

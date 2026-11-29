@@ -7,6 +7,8 @@ import Pagination from '@/components/Pagination';
 import { readParams } from '@/lib/filters';
 import { pageInfo } from '@/lib/pagination';
 import ProfileCard from './ProfileCard';
+import VerifyNotice from '@/components/VerifyNotice';
+import { needsVerification } from '@/lib/verify';
 
 export const metadata = { title: 'My account' };
 
@@ -28,6 +30,7 @@ export default async function Account(props) {
           <LogoutButton />
         </div>
       </div>
+      {needsVerification(user) && <div className="mt-8"><VerifyNotice email={user.email} /></div>}
       <ProfileCard user={user} error={sp.error} saved={sp.saved} />
       <h2 className="mb-4 mt-10 text-2xl">Order history</h2>
       {orders.length === 0 ? (

@@ -39,6 +39,15 @@ model User {
   city         String?
   country      String?
   passwordHash String
+  // empty until the customer presses the link we email at registration
+  emailVerifiedAt DateTime?
+  // the one-time code that confirms the email (only a fingerprint of it is stored)
+  verifyCodeHash      String?
+  verifyCodeExpiresAt DateTime?
+  verifyCodeSentAt    DateTime?
+  verifyAttempts      Int       @default(0)
+  // set while the shop has blocked this customer
+  blockedAt DateTime?
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
   orders       Order[]

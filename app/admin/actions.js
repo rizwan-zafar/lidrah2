@@ -9,6 +9,7 @@ import { requireAdmin } from '@/lib/auth';
 import { slugify } from '@/lib/utils';
 import { IMAGE_TYPES } from '@/lib/uploads';
 import { cancelPayment } from '@/lib/payments';
+import { queueOrderEmail } from '@/lib/emails';
 
 const s = (fd, k) => String(fd.get(k) ?? '').trim();
 const n = (fd, k) => { const v = parseInt(s(fd, k)); return isNaN(v) ? null : v; };
@@ -275,6 +276,7 @@ export async function updateOrderStatus(fd) {
     if (order.status !== 'CANCELLED') {
       const released = await cancelPayment(order).catch(() => false);
       if (!released) refuse('Could not cancel: the payment may be in progress. Check it in Stripe and try again.');
+      queueOrderEmail(id, 'status');
     }
     return done(page);
   }
@@ -285,6 +287,7 @@ export async function updateOrderStatus(fd) {
     }
   }
   await prisma.order.update({ where: { id }, data: { status } });
+  if (status !== order.status) queueOrderEmail(id, 'status');
   done(`/admin/orders/${id}`);
 }
 

@@ -1,16 +1,20 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useCart } from '@/components/CartProvider';
 import { HeartIcon } from '@/components/Icons';
 import { money } from '@/lib/utils';
+import SizeChartButton from '@/components/SizeChartButton';
+import { chartsFor, footLengths } from '@/lib/sizes';
+import FootLength from '@/components/FootLength';
 
 const WISHLIST = 'lidrah_wishlist';
 const readSaved = () => {
   try { return JSON.parse(localStorage.getItem(WISHLIST) || '[]'); } catch { return []; }
 };
 
-export default function AddToCart({ product, variants, image }) {
+export default function AddToCart({ product, variants, image, gender }) {
+  // only numbered shoe sizes have a chart, not "One Size" items
+  const charts = variants.some((v) => /^\d+$/.test(v.size)) ? chartsFor(gender) : [];
   const { add } = useCart();
   const only = variants.length === 1 && variants[0].stock > 0 ? variants[0].size : '';
   const [size, setSize] = useState(only);
@@ -43,7 +47,7 @@ export default function AddToCart({ product, variants, image }) {
       <div className="opt" id="sizes">
         <div className="opt-label">
           <span>Select size</span>
-          <Link href="/pages/shoe-size-guide" className="text-xs font-medium text-brand-accent hover:underline">Size chart</Link>
+          {charts.length > 0 && <SizeChartButton charts={charts} productName={product.name} />}
         </div>
         <div className={`sizes ${err ? 'shake' : ''}`}>
           {variants.map((v) => (
@@ -52,10 +56,15 @@ export default function AddToCart({ product, variants, image }) {
             </button>
           ))}
         </div>
-        <p className="mt-2 min-h-[1.2em] text-xs" role="status">
-          {err ? <span className="text-red-600">Please select a size</span>
-            : stock > 0 && stock <= 3 ? <span className="font-medium text-orange-700">Only {stock} left</span>
-            : <span className="text-brand/55">True to size: take your usual size.</span>}
+        <p className="mt-2 min-h-[1.2em] text-xs leading-5" role="status">
+          {err ? <span className="text-red-600">Please select a size</span> : (
+            <>
+              {footLengths(gender, size).length > 0
+                ? <span className="block text-[13px] text-brand/70"><FootLength gender={gender} size={size} /></span>
+                : <span className="text-brand/55">True to size: take your usual size.</span>}
+              {stock > 0 && stock <= 3 && <span className="block font-medium text-orange-700">Only {stock} left</span>}
+            </>
+          )}
         </p>
       </div>
 

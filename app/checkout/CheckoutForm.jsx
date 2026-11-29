@@ -51,6 +51,7 @@ export default function CheckoutForm({ user, payment, cancelled }) {
       window.location.href = '/account/login?next=/checkout';
       return;
     }
+    if (d.verify) return window.location.reload(); // shows how to confirm the email
     if (!r.ok) {
       if (d.unavailable) revalidate();
       return setErr(d.error || 'Could not place order');
@@ -101,7 +102,11 @@ export default function CheckoutForm({ user, payment, cancelled }) {
           {cancelled && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm">Payment was not completed. Your cart is saved, so you can try again.</p>}
           <div><label className="label">Full name *</label><input required className="input" value={f.name} onChange={set('name')} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label">Email *</label><input required type="email" className="input" value={f.email} onChange={set('email')} /></div>
+            <div>
+              <label className="label" htmlFor="email">Email</label>
+              <input id="email" readOnly type="email" aria-describedby="email-note" className="input !bg-neutral-100 text-neutral-500" value={f.email} />
+              <p id="email-note" className="mt-1 text-xs text-neutral-500">Your account email. Order updates are sent here.</p>
+            </div>
             <div><label className="label">Phone *</label><input required className="input" value={f.phone} onChange={set('phone')} /></div>
           </div>
           <div><label className="label">Address *</label><input required className="input" value={f.address} onChange={set('address')} /></div>

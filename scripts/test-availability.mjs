@@ -96,7 +96,7 @@ try {
   });
   const rupees = (p) => 'Rs. ' + p.price.toLocaleString('en-PK');
   const usd = (p) => '$' + (p.priceUsdCents / 100).toFixed(2);
-  made.user = await prisma.user.create({ data: { name: customer.name, email: `qx-${RUN}@example.com`, passwordHash: 'not-a-login' } });
+  made.user = await prisma.user.create({ data: { name: customer.name, email: `qx-${RUN}@example.com`, passwordHash: 'not-a-login', emailVerifiedAt: new Date() } });
   session = 'lidrah_token=' + (await new SignJWT({ uid: made.user.id, role: 'USER' }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('1h').sign(key));
   const { products } = made;
 
@@ -224,7 +224,7 @@ try {
 } finally {
   for (const undo of restore) await undo();
   const ids = Object.values(made.products).map((p) => p.id);
-  await prisma.order.deleteMany({ where: { email: customer.email, items: { every: { productId: { in: ids } } } } });
+  if (made.user) await prisma.order.deleteMany({ where: { userId: made.user.id, items: { every: { productId: { in: ids } } } } });
   await prisma.product.deleteMany({ where: { id: { in: ids } } });
   await prisma.category.deleteMany({ where: { id: { in: made.categories.map((c) => c.id) } } });
   if (made.user) await prisma.user.delete({ where: { id: made.user.id } });

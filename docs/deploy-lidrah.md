@@ -119,6 +119,26 @@ Without SSH, import the new `migration.sql` with phpMyAdmin.
 Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/2_user_address/migration.sql`. Do this **before** uploading the new code, or sign-in will fail.
 
+## Email (hello@lidrah.com)
+
+1. **Database** (once): back up, then phpMyAdmin > your Lidrah database > SQL, run
+   `prisma/migrations/3_email_verification/migration.sql`, then `4_block_customers` and `5_email_otp` the same way.
+   Do this **before** uploading the new code.
+2. cPanel > **Email Accounts**: make sure `hello@lidrah.com` exists, then open **Connect Devices** for its outgoing server.
+3. Add GitHub secrets `ENV_SMTP_HOST`, `ENV_SMTP_PORT` (usually 465), `ENV_SMTP_USER` (`hello@lidrah.com`) and
+   `ENV_SMTP_PASS`, or put the `SMTP_...` lines in the server's `.env`. Restart the app.
+   In `.env`, write a `$` in the password as `\$`; a password containing `'` will not work.
+4. cPanel > **Email Deliverability**: repair SPF and DKIM for the domain, or messages are likely to land in spam.
+5. Register a test account (a 6-digit code is emailed) and place a test order; check both emails arrive.
+   To test the settings on their own: `node scripts/test-mail.js you@example.com`.
+
+Until `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` are all set, no email is sent and new accounts are not asked to verify.
+
+## Blocking customers
+
+Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/4_block_customers/migration.sql`. Do this **before** uploading the new code, or sign-in will fail.
+
 ## Troubleshooting
 
 | Symptom | Fix |

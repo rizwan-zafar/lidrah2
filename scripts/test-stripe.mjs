@@ -43,7 +43,7 @@ async function request(path, { method = 'GET', cookie = '', body, headers = {} }
 
 try {
   const customer = async (label) => {
-    const u = await prisma.user.create({ data: { name: `Qx Pay ${label}`, email: `qxpay-${label}-${RUN}@example.com`, passwordHash: 'not-a-login' } });
+    const u = await prisma.user.create({ data: { name: `Qx Pay ${label}`, email: `qxpay-${label}-${RUN}@example.com`, passwordHash: 'not-a-login', emailVerifiedAt: new Date() } });
     made.users.push(u);
     return { ...u, session: `lidrah_token=${await sign({ uid: u.id, role: 'USER' })}` };
   };

@@ -87,7 +87,7 @@ export default async function ProductPage(props) {
             </div>
           )}
 
-          <AddToCart key={p.id} product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, currency: p.currency, color: p.color }} variants={p.variants} image={pics[0]} />
+          <AddToCart key={p.id} product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, currency: p.currency, color: p.color }} variants={p.variants} image={pics[0]} gender={p.gender} />
 
           <div className="trust">
             {[payTrust(isHome(country)), ...TRUST].map(([Icon, title, sub]) => <div key={title}><Icon size={20} /><b>{title}</b>{sub}</div>)}

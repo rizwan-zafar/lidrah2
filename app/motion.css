@@ -130,3 +130,46 @@
     background: linear-gradient(90deg, var(--accent), var(--sand)); transform-origin: left; transform: scaleX(var(--progress, 0));
   }
 }
+
+/* ---------- welcome toast ---------- */
+.toast-zone { position: fixed; z-index: 200; top: 16px; left: 16px; right: 16px; display: flex; justify-content: center; pointer-events: none; }
+@media (min-width: 750px) { .toast-zone { top: 28px; right: 28px; left: auto; } }
+.toast {
+  position: relative; overflow: hidden; pointer-events: auto; isolation: isolate;
+  display: flex; align-items: center; gap: 18px; width: 100%; max-width: 420px; padding: 20px 44px 22px 20px;
+  color: var(--ivory); border-radius: 20px; border: 1px solid transparent;
+  background:
+    linear-gradient(135deg, #2a2019, var(--night) 55%, #120d0a) padding-box,
+    linear-gradient(135deg, rgba(216,185,138,.95), rgba(216,185,138,.12) 38%, rgba(216,185,138,.12) 62%, rgba(216,185,138,.8)) border-box;
+  box-shadow: 0 30px 60px -22px rgba(18,13,10,.65), 0 8px 20px -12px rgba(18,13,10,.5);
+  animation: toast-in .8s var(--ease) both;
+}
+.toast.leaving { animation: toast-out .45s ease-in both; }
+/* a slow gleam across the card, and a warm glow behind the seal */
+.toast::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgba(244,226,196,.16) 50%, transparent 65%); transform: translateX(-120%); animation: toast-gleam 1.6s .55s var(--ease) forwards; }
+.toast::before { content: ''; position: absolute; z-index: -1; width: 180px; height: 180px; left: -50px; top: -60px; border-radius: 50%; background: radial-gradient(circle, rgba(216,185,138,.28), transparent 68%); }
+.toast-seal { position: relative; flex: none; width: 52px; height: 52px; }
+.toast-seal svg { width: 100%; height: 100%; fill: none; stroke: var(--sand); stroke-linecap: round; stroke-linejoin: round; }
+.toast-ring { stroke-width: 1.4; stroke-dasharray: 145; stroke-dashoffset: 145; transform: rotate(-90deg); transform-origin: center; animation: toast-draw .8s .25s var(--ease) forwards; }
+.toast-tick { stroke-width: 2.4; stroke-dasharray: 32; stroke-dashoffset: 32; animation: toast-draw .5s .85s var(--ease) forwards; }
+.toast-seal i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--sand); opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-20px); animation: toast-spark .9s 1.05s ease-out forwards; }
+.toast-eyebrow, .toast-title, .toast-text { animation: toast-rise .6s var(--ease) both; }
+.toast-eyebrow { font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--sand); animation-delay: .3s; }
+.toast-title { margin-top: 3px; font-family: var(--serif); font-size: 23px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; animation-delay: .42s; }
+.toast-text { margin-top: 4px; font-size: 13px; line-height: 1.5; color: rgba(252,249,244,.72); animation-delay: .54s; }
+.toast-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: rgba(252,249,244,.6); transition: background .2s, color .2s; }
+.toast-close:hover, .toast-close:focus-visible { background: rgba(252,249,244,.1); color: var(--ivory); }
+.toast-bar { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--sand), transparent); transform-origin: left; animation: toast-count linear forwards; }
+.toast.held .toast-bar { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-28px) scale(.94); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-18px) scale(.96); filter: blur(5px); } }
+@keyframes toast-gleam { to { transform: translateX(120%); } }
+@keyframes toast-draw { to { stroke-dashoffset: 0; } }
+@keyframes toast-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes toast-spark { 30% { opacity: 1; } to { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-38px) scale(.4); } }
+@keyframes toast-count { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.leaving, .toast-eyebrow, .toast-title, .toast-text, .toast-bar { animation: none; }
+  .toast::after, .toast-seal i { display: none; }
+  .toast-ring, .toast-tick { animation: none; stroke-dashoffset: 0; }
+}

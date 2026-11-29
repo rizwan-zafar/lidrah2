@@ -5,6 +5,8 @@ import Pagination from '@/components/Pagination';
 import { pageInfo } from '@/lib/pagination';
 import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
+import ConfirmButton from '@/components/ConfirmButton';
+import { deleteOrder } from '../manage';
 
 const STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENTS = {
@@ -40,6 +42,8 @@ export default async function AdminOrders(props) {
   return (
     <div>
       <h1 className="text-3xl">Orders ({found === total ? total : `${found} of ${total}`})</h1>
+      {sp.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
+      {sp.saved === 'order-deleted' && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">Order deleted.</p>}
       <AdminFilters
         action="/admin/orders"
         values={{ ...sp, status }}
@@ -52,13 +56,19 @@ export default async function AdminOrders(props) {
         dates={[{ name: 'from', label: 'From' }, { name: 'to', label: 'To' }]}
       />
       <table className="mt-6 w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Actions</th></tr></thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id} className="border-b">
               <td className="py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
               <td>{o.createdAt.toLocaleDateString('en-GB')}</td><td>{o.name}</td><td>{o.city}, {o.country}</td>
               <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td><td>{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
+              <td>
+                <div className="flex justify-end gap-3">
+                  <Link href={`/admin/orders/${o.id}#edit`} className="text-brand-accent underline">Edit</Link>
+                  <form action={deleteOrder}><input type="hidden" name="id" value={o.id} /><ConfirmButton message={`Delete order ${o.orderNo} for good?${o.paymentStatus === 'PAID' ? ' It was paid by card: deleting it does not refund the money.' : ''}`}>Delete</ConfirmButton></form>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>

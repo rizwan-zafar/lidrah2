@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { saveWelcome } from './WelcomeToast';
 
 export default function AuthForm({ mode, next = '/account' }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
@@ -18,7 +19,10 @@ export default function AuthForm({ mode, next = '/account' }) {
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setErr(d.error || 'Failed');
+    // with a code still to be entered, the welcome waits until the email is confirmed
+    if (!d.verify) saveWelcome({ type: mode, name: d.name || f.name });
     // full reload so the server layout re-reads the session cookie
+    if (d.verify) return window.location.assign(`/account/verify?next=${encodeURIComponent(next)}`);
     window.location.href = d.role === 'ADMIN' && next === '/account' ? '/admin' : next;
   };
 

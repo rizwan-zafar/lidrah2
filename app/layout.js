@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import StoreOnly from '@/components/SiteChrome';
 import MarketWatch from '@/components/MarketWatch';
 import WelcomeToast from '@/components/WelcomeToast';
+import PageLoader from '@/components/PageLoader';
 import { getUser } from '@/lib/auth';
 import { getCountry, getHiddenCategories } from '@/lib/country';
 import { filterNav } from '@/lib/nav';
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }) {
         <link rel="stylesheet" href={FONTS} />
       </head>
       <body>
+        <PageLoader />
         <CartProvider currency={currencyFor(country)}>
           <StoreOnly>
             <div className="announce">Free delivery on all orders</div>

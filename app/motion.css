@@ -173,3 +173,19 @@
   .toast::after, .toast-seal i { display: none; }
   .toast-ring, .toast-tick { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- loading indicator ---------- */
+.loader-bar { position: fixed; z-index: 210; top: 0; left: 0; width: 100%; height: 3px; pointer-events: none; background: linear-gradient(90deg, var(--accent), var(--sand), #f4e2c4); box-shadow: 0 0 12px rgba(216,185,138,.8); transform-origin: left; animation: loader-fill 12s cubic-bezier(.08,.75,.2,1) both; }
+.loader-bar.done { animation: loader-done .45s ease-out both; }
+.loader-badge { position: fixed; z-index: 210; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; display: flex; align-items: center; gap: 12px; padding: 14px 24px 14px 18px; border-radius: 999px; border: 1px solid rgba(216,185,138,.55); background: rgba(27,21,17,.94); color: var(--ivory); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; box-shadow: 0 24px 50px -18px rgba(18,13,10,.6); animation: loader-in .35s var(--ease) both; }
+.loader-ring { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(216,185,138,.22); border-top-color: var(--sand); animation: loader-spin .8s linear infinite; }
+/* quick at first, then slower and slower while the server is still working */
+@keyframes loader-fill { from { transform: scaleX(0); } to { transform: scaleX(.94); } }
+@keyframes loader-done { 0% { transform: scaleX(.8); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes loader-in { from { opacity: 0; transform: translate(-50%, -40%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-bar, .loader-bar.done { animation: none; transform: none; }
+  .loader-badge { animation: none; }
+  .loader-ring { animation-duration: 2s; }
+}

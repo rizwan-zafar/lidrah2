@@ -14,8 +14,8 @@ export async function generateMetadata(props) {
   return { title: p?.name || 'Product' };
 }
 
+const payTrust = (home) => (home ? [CashIcon, 'Cash on delivery', 'Pay at your door'] : [CashIcon, 'Secure payment', 'Protected checkout']);
 const TRUST = [
-  [CashIcon, 'Cash on delivery', 'Pay at your door'],
   [TruckIcon, 'Free delivery', 'On every order'],
   [SwapIcon, '15-day exchange', 'Fast & easy'],
 ];
@@ -48,7 +48,7 @@ export default async function ProductPage(props) {
     ['Materials & care', 'Wipe clean with a damp cloth and air-dry away from direct heat. Store in a cool, dry place.'],
     ['Delivery & returns', isHome(country)
       ? 'Free delivery across Pakistan in 2–5 working days, with cash on delivery. Easy exchange within 15 days.'
-      : 'Free delivery, with cash on delivery. Easy exchange within 15 days.'],
+      : 'Free delivery, with payment before dispatch. Easy exchange within 15 days.'],
     ['Size & fit', <p key="s">Order your usual size. Between sizes? Go one up. <Link href="/pages/shoe-size-guide" className="text-brand-accent underline">See the size guide</Link>.</p>],
   ];
 
@@ -90,7 +90,7 @@ export default async function ProductPage(props) {
           <AddToCart key={p.id} product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, currency: p.currency, color: p.color }} variants={p.variants} image={pics[0]} />
 
           <div className="trust">
-            {TRUST.map(([Icon, title, sub]) => <div key={title}><Icon size={20} /><b>{title}</b>{sub}</div>)}
+            {[payTrust(isHome(country)), ...TRUST].map(([Icon, title, sub]) => <div key={title}><Icon size={20} /><b>{title}</b>{sub}</div>)}
           </div>
 
           {details.map(([title, body, open]) => (

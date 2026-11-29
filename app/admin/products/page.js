@@ -3,14 +3,46 @@ import { prisma } from '@/lib/prisma';
 import { money, imgs } from '@/lib/utils';
 import { deleteProduct, fillUsdPrices } from '../actions';
 import { marketLabel } from '@/lib/availability';
+import AdminFilters from '@/components/AdminFilters';
+import { matches, readParams } from '@/lib/filters';
+import Pagination from '@/components/Pagination';
+import { pageOf } from '@/lib/pagination';
 
-export default async function AdminProducts() {
-  const products = await prisma.product.findMany({ include: { category: true, variants: true }, orderBy: { id: 'desc' } });
+const LOW_STOCK = 5;
+const stockOf = (p) => p.variants.reduce((s, v) => s + v.stock, 0);
+const STOCK = { in: (n) => n > 0, low: (n) => n > 0 && n <= LOW_STOCK, out: (n) => n === 0 };
+const SORTS = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  'price-asc': (a, b) => a.price - b.price,
+  'price-desc': (a, b) => b.price - a.price,
+  stock: (a, b) => stockOf(a) - stockOf(b),
+};
+
+export default async function AdminProducts(props) {
+  const sp = readParams(await props.searchParams);
+  const [products, categories, collections] = await Promise.all([
+    prisma.product.findMany({ include: { category: true, variants: true, collections: { select: { id: true } } }, orderBy: { id: 'desc' } }),
+    prisma.category.findMany({ orderBy: { name: 'asc' } }),
+    prisma.collection.findMany({ orderBy: { name: 'asc' } }),
+  ]);
   const unpriced = products.filter((p) => p.isWorldwide && !p.priceUsdCents).length;
+  const shown = products.filter((p) =>
+    matches(sp.q, p.name, p.sku, p.color, p.category?.name) &&
+    (!sp.category || (sp.category === 'none' ? !p.categoryId : String(p.categoryId) === sp.category)) &&
+    (!sp.collection || p.collections.some((c) => String(c.id) === sp.collection)) &&
+    (!sp.gender || p.gender === sp.gender) &&
+    (!sp.status || p.isActive === (sp.status === 'active')) &&
+    (sp.market !== 'pk' || p.inPakistan) &&
+    (sp.market !== 'world' || p.isWorldwide) &&
+    (sp.market !== 'unpriced' || (p.isWorldwide && !p.priceUsdCents)) &&
+    (!STOCK[sp.stock] || STOCK[sp.stock](stockOf(p)))
+  );
+  if (SORTS[sp.sort]) shown.sort(SORTS[sp.sort]);
+  const list = pageOf(shown, sp.page, 20);
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl">Products ({products.length})</h1>
+        <h1 className="text-3xl">Products ({shown.length === products.length ? products.length : `${shown.length} of ${products.length}`})</h1>
         <Link href="/admin/products/new" className="btn">Add product</Link>
       </div>
       {unpriced > 0 && (
@@ -24,10 +56,24 @@ export default async function AdminProducts() {
           </div>
         </form>
       )}
+      <AdminFilters
+        action="/admin/products"
+        values={sp}
+        search={{ name: 'q', placeholder: 'Search name, SKU, colour or category' }}
+        selects={[
+          { name: 'category', label: 'All categories', options: [...categories.map((c) => [String(c.id), c.name]), ['none', 'No category']] },
+          { name: 'collection', label: 'All collections', options: collections.map((c) => [String(c.id), c.name]) },
+          { name: 'gender', label: 'All genders', options: [['MEN', 'Men'], ['WOMEN', 'Women'], ['KIDS', 'Kids'], ['UNISEX', 'Unisex']] },
+          { name: 'status', label: 'Any status', options: [['active', 'Active'], ['hidden', 'Hidden']] },
+          { name: 'stock', label: 'Any stock', options: [['in', 'In stock'], ['low', `Low stock (1–${LOW_STOCK})`], ['out', 'Out of stock']] },
+          { name: 'market', label: 'Any market', options: [['pk', 'Pakistan'], ['world', 'Worldwide'], ['unpriced', 'Missing US$ price']] },
+          { name: 'sort', label: 'Newest first', options: [['name', 'Name A–Z'], ['price-asc', 'Price (Rs.), low to high'], ['price-desc', 'Price (Rs.), high to low'], ['stock', 'Stock, low to high']] },
+        ]}
+      />
       <table className="mt-6 w-full text-left text-sm">
         <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2"></th><th>Name</th><th>Colours</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th></th></tr></thead>
         <tbody>
-          {products.map((p) => (
+          {list.rows.map((p) => (
             <tr key={p.id} className="border-b">
               <td className="py-2"><img src={imgs(p)[0]} alt="" className="h-10 w-10 object-cover" /></td>
               <td><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div></td>
@@ -41,7 +87,7 @@ export default async function AdminProducts() {
                 {p.inPakistan && <div>{money(p.price)}</div>}
                 {p.isWorldwide && (p.priceUsdCents ? <div>{money(p.priceUsdCents, 'USD')}</div> : <div className="text-xs text-red-600">No US$ price</div>)}
               </td>
-              <td>{p.variants.reduce((s, v) => s + v.stock, 0)}</td>
+              <td>{stockOf(p)}</td>
               <td>{p.isActive ? 'Active' : 'Hidden'}</td>
               <td>
                 {marketLabel(p)}
@@ -54,6 +100,8 @@ export default async function AdminProducts() {
           ))}
         </tbody>
       </table>
+      {!shown.length && <p className="py-10 text-center text-sm text-neutral-500">No products match.</p>}
+      <Pagination info={list} path="/admin/products" params={sp} />
     </div>
   );
 }

@@ -114,6 +114,11 @@ npx prisma migrate deploy
 
 Without SSH, import the new `migration.sql` with phpMyAdmin.
 
+## Customer addresses
+
+Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/2_user_address/migration.sql`. Do this **before** uploading the new code, or sign-in will fail.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -123,3 +128,24 @@ Without SSH, import the new `migration.sql` with phpMyAdmin.
 | "Table ... doesn't exist" | Import `deploy/lidrah-database.sql`; table names are case-sensitive |
 | 503 or app not starting | Read the log in Setup Node.js App / `stderr.log`; confirm Node 24 is selected |
 | Restart fails mentioning `node_modules` | CloudLinux expects a symlink: restart with `touch tmp/restart.txt` instead, or ask the host |
+
+## Card payments (Stripe), outside Pakistan only
+
+Pakistan pays cash on delivery. Other countries pay on Stripe's payment page. Until the keys below
+are set, they see **Order on WhatsApp** instead.
+
+Use only a Stripe account that belongs to the business selling on this site and that Stripe has approved for it.
+
+1. **Database** (once, on an existing live database): phpMyAdmin > your Lidrah database > SQL, run
+   `prisma/migrations/1_card_payments/migration.sql`. Do this **before** uploading the new code.
+2. Stripe Dashboard > **Developers > API keys**: copy the secret key (start with a **test** key, `sk_test_...`).
+3. Stripe Dashboard > **Developers > Webhooks** > add endpoint `https://yourdomain.com/api/stripe/webhook`
+   with the events `checkout.session.completed`, `checkout.session.expired`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`. Copy its signing secret (`whsec_...`).
+4. Add them as GitHub secrets `ENV_STRIPE_SECRET_KEY` and `ENV_STRIPE_WEBHOOK_SECRET`, or put
+   `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the server's `.env`. Restart the app.
+5. From outside Pakistan (or a VPN), place an order with test card `4242 4242 4242 4242`, any future date and CVC.
+   The order must show **Paid** in admin. Then switch both settings to the live key and a live webhook secret.
+
+Unpaid orders hold stock for about 30 minutes, then are cancelled. Refunds are made in the Stripe dashboard;
+change the order to Cancelled in admin afterwards to restock it.

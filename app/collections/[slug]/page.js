@@ -4,27 +4,18 @@ import { Suspense } from 'react';
 import { prisma } from '@/lib/prisma';
 import { withColours } from '@/lib/catalog';
 import { getCountry, getHiddenCategories } from '@/lib/country';
-import { availableProducts, isAllowed, isHome, localize } from '@/lib/availability';
+import { availableProducts, isAllowed, localize } from '@/lib/availability';
+import { GENDER_LABEL, buildFacets, filterProducts, priceUnit, sortOrder } from '@/lib/listing';
+import { readParams } from '@/lib/filters';
 import { discountPct } from '@/lib/utils';
 import ProductCard from '@/components/ProductCard';
 import CollectionToolbar from '@/components/CollectionToolbar';
 
 const PER_PAGE = 24;
 const GENDERS = { men: 'MEN', women: 'WOMEN', kids: 'KIDS' };
-const GENDER_LABEL = { MEN: 'Men', WOMEN: 'Women', KIDS: 'Kids', UNISEX: 'Unisex' };
 const GROUPS = {
   accessories: ['bags', 'wallets', 'belts', 'socks', 'shoe-care', 'insoles'],
   fragrances: ['perfumes', 'body-mists'],
-};
-const SORTS = {
-  featured: [{ isFeatured: 'desc' }, { isBestSeller: 'desc' }, { id: 'desc' }],
-  best: [{ isBestSeller: 'desc' }, { id: 'desc' }],
-  az: [{ name: 'asc' }],
-  za: [{ name: 'desc' }],
-  'price-asc': [{ price: 'asc' }],
-  'price-desc': [{ price: 'desc' }],
-  oldest: [{ id: 'asc' }],
-  newest: [{ id: 'desc' }],
 };
 const SPECIAL = {
   all: ['All products', {}],
@@ -59,60 +50,28 @@ async function resolve(slug, country) {
   notFound();
 }
 
-// counts how many products carry each value
-const tally = (products, values) => {
-  const map = new Map();
-  products.forEach((p) => new Set(values(p).filter(Boolean)).forEach((v) => map.set(v, (map.get(v) || 0) + 1)));
-  return [...map].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
-};
-
 export default async function Collection(props) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   const { slug } = params;
-  const sp = Object.fromEntries(Object.entries(searchParams || {}).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
+  const sp = readParams(searchParams);
   const country = await getCountry();
   const { title, description, where } = await resolve(slug, country);
 
-  let orderBy = SORTS[sp.sort] || SORTS.featured;
-  if (!isHome(country) && sp.sort?.startsWith('price')) orderBy = [{ priceUsdCents: sp.sort === 'price-asc' ? 'asc' : 'desc' }];
   const base = (
     await prisma.product.findMany({
       where: availableProducts(country, where),
       include: { variants: true, category: true },
-      orderBy,
+      orderBy: sortOrder(sp.sort, country),
     })
   ).map((p) => localize(p, country));
 
-  const list = (k) => (sp[k] ? sp[k].split(',') : []);
-  const [genders, sizes, colors, types] = ['gender', 'size', 'color', 'type'].map(list);
-  // price filters are typed in rupees or dollars; dollar prices are stored in cents
-  const unit = isHome(country) ? 1 : 100;
-  const min = parseFloat(sp.min) * unit, max = parseFloat(sp.max) * unit, discount = parseInt(sp.discount);
-
-  const matched = base.filter((p) =>
-    (!genders.length || genders.includes(p.gender) || p.gender === 'UNISEX') &&
-    (!sizes.length || p.variants.some((v) => v.stock > 0 && sizes.includes(v.size))) &&
-    (!colors.length || colors.includes(p.color)) &&
-    (!types.length || types.includes(p.category?.slug)) &&
-    (sp.sale !== '1' || discountPct(p) > 0) &&
-    (slug !== 'sale' || discountPct(p) > 0) &&
-    (sp.new !== '1' || p.isNew) &&
-    (isNaN(discount) || discountPct(p) >= discount) &&
-    (isNaN(min) || p.price >= min) &&
-    (isNaN(max) || p.price <= max)
-  );
+  const matched = filterProducts(base, sp, country).filter((p) => slug !== 'sale' || discountPct(p) > 0);
 
   const show = Math.max(PER_PAGE, parseInt(sp.show) || PER_PAGE);
   const products = await withColours(matched.slice(0, show), country);
-  const categoryNames = new Map(base.filter((p) => p.category).map((p) => [p.category.slug, p.category.name]));
-
-  const facets = [
-    { key: 'gender', title: 'Gender', options: tally(base, (p) => [p.gender]).filter(([v]) => v !== 'UNISEX').map(([v, count]) => ({ value: v, label: GENDER_LABEL[v], count })) },
-    { key: 'size', title: 'Size', options: tally(base, (p) => p.variants.map((v) => v.size)).map(([v]) => ({ value: v, label: v })) },
-    { key: 'color', title: 'Colour', options: tally(base, (p) => [p.color]).map(([v, count]) => ({ value: v, label: v, count })) },
-    { key: 'type', title: 'Type', options: tally(base, (p) => [p.category?.slug]).map(([v, count]) => ({ value: v, label: categoryNames.get(v), count })) },
-  ];
+  const facets = buildFacets(base);
+  const genders = sp.gender ? sp.gender.split(',') : [];
 
   const more = new URLSearchParams(Object.entries({ ...sp, show: show + PER_PAGE }));
   const heading = genders.length === 1 && GENDER_LABEL[genders[0]] && !GENDERS[slug] ? `${GENDER_LABEL[genders[0]]}: ${title}` : title;
@@ -130,7 +89,7 @@ export default async function Collection(props) {
       </section>
 
       <Suspense>
-        <CollectionToolbar count={matched.length} facets={facets} priceUnit={isHome(country) ? 'Rs.' : 'US$'} />
+        <CollectionToolbar count={matched.length} facets={facets} priceUnit={priceUnit(country)} />
       </Suspense>
 
       <div className="wrap pb-14">

@@ -1,5 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { saveBlog, deleteBlog } from '../actions';
+import AdminFilters from '@/components/AdminFilters';
+import { matches, readParams } from '@/lib/filters';
+import Pagination from '@/components/Pagination';
+import { pageOf } from '@/lib/pagination';
 
 function Form({ p }) {
   return (
@@ -16,18 +20,32 @@ function Form({ p }) {
   );
 }
 
-export default async function AdminBlog() {
-  const posts = await prisma.blogPost.findMany({ orderBy: { id: 'desc' } });
+export default async function AdminBlog(props) {
+  const sp = readParams(await props.searchParams);
+  const all = await prisma.blogPost.findMany({ orderBy: { id: 'desc' } });
+  const posts = all.filter((p) =>
+    matches(sp.q, p.title, p.slug, p.excerpt) && (!sp.status || p.published === (sp.status === 'published')));
+  const list = pageOf(posts, sp.page, 10);
   return (
     <div className="space-y-6">
       <h1 className="text-3xl">Blog posts</h1>
       <Form />
-      {posts.map((p) => (
+      <div className="border-t pt-2">
+        <AdminFilters
+          action="/admin/blog"
+          values={sp}
+          search={{ name: 'q', placeholder: 'Search posts' }}
+          selects={[{ name: 'status', label: 'Any status', options: [['published', 'Published'], ['draft', 'Not published']] }]}
+        />
+      </div>
+      {!posts.length && <p className="text-center text-sm text-neutral-500">No posts match.</p>}
+      {list.rows.map((p) => (
         <div key={p.id}>
           <Form p={p} />
           <form action={deleteBlog} className="mt-1"><input type="hidden" name="id" value={p.id} /><button className="text-sm text-red-600 underline">Delete this post</button></form>
         </div>
       ))}
+      <Pagination info={list} path="/admin/blog" params={sp} />
     </div>
   );
 }

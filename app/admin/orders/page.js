@@ -1,32 +1,70 @@
 import Link from 'next/link';
+import AdminFilters from '@/components/AdminFilters';
+import { readParams, words } from '@/lib/filters';
+import Pagination from '@/components/Pagination';
+import { pageInfo } from '@/lib/pagination';
 import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
 
+const STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+const PAYMENTS = {
+  cod: { paymentMethod: 'COD' },
+  paid: { paymentMethod: 'STRIPE', paymentStatus: 'PAID' },
+  unpaid: { paymentMethod: 'STRIPE', paymentStatus: 'UNPAID' },
+};
+// "2026-05-01" -> that day at midnight; anything else is ignored
+const day = (text) => {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(text || '') ? new Date(`${text}T00:00:00`) : null;
+  return date && !isNaN(date) ? date : null;
+};
+
 export default async function AdminOrders(props) {
-  const searchParams = await props.searchParams;
-  const status = searchParams?.status;
-  const orders = await prisma.order.findMany({ where: status ? { status } : {}, orderBy: { id: 'desc' }, include: { items: true } });
+  const sp = readParams(await props.searchParams);
+  const status = STATUSES.includes(sp.status) ? sp.status : '';
+  const from = day(sp.from);
+  const to = day(sp.to);
+  if (to) to.setDate(to.getDate() + 1); // include the whole of the last day
+  const where = {
+    AND: [
+      ...words(sp.q).map((w) => ({ OR: ['orderNo', 'name', 'email', 'phone', 'city', 'country'].map((field) => ({ [field]: { contains: w } })) })),
+      status ? { status } : {},
+      PAYMENTS[sp.payment] || {},
+      ['PKR', 'USD'].includes(sp.currency) ? { currency: sp.currency } : {},
+      from ? { createdAt: { gte: from } } : {},
+      to ? { createdAt: { lt: to } } : {},
+    ],
+  };
+  const [found, total] = await Promise.all([prisma.order.count({ where }), prisma.order.count()]);
+  const list = pageInfo(found, sp.page, 20);
+  const orders = await prisma.order.findMany({ where, orderBy: { id: 'desc' }, include: { items: true }, skip: list.skip, take: list.perPage });
   return (
     <div>
-      <h1 className="text-3xl">Orders ({orders.length})</h1>
-      <div className="mt-4 flex flex-wrap gap-3 text-sm">
-        <Link href="/admin/orders" className={!status ? 'font-semibold underline' : ''}>All</Link>
-        {['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => (
-          <Link key={s} href={`/admin/orders?status=${s}`} className={status === s ? 'font-semibold underline' : ''}>{s}</Link>
-        ))}
-      </div>
+      <h1 className="text-3xl">Orders ({found === total ? total : `${found} of ${total}`})</h1>
+      <AdminFilters
+        action="/admin/orders"
+        values={{ ...sp, status }}
+        search={{ name: 'q', placeholder: 'Search order no, name, email, phone, city' }}
+        selects={[
+          { name: 'status', label: 'All statuses', options: STATUSES.map((x) => [x, x[0] + x.slice(1).toLowerCase()]) },
+          { name: 'payment', label: 'All payments', options: [['cod', 'Cash on delivery'], ['paid', 'Card: paid'], ['unpaid', 'Card: not paid']] },
+          { name: 'currency', label: 'All currencies', options: [['PKR', 'PKR'], ['USD', 'USD']] },
+        ]}
+        dates={[{ name: 'from', label: 'From' }, { name: 'to', label: 'To' }]}
+      />
       <table className="mt-6 w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr></thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id} className="border-b">
               <td className="py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
               <td>{o.createdAt.toLocaleDateString('en-GB')}</td><td>{o.name}</td><td>{o.city}, {o.country}</td>
-              <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
+              <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td><td>{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {!orders.length && <p className="py-10 text-center text-sm text-neutral-500">No orders match.</p>}
+      <Pagination info={list} path="/admin/orders" params={sp} />
     </div>
   );
 }

@@ -1,10 +1,16 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import Pagination from '@/components/Pagination';
+import { readParams } from '@/lib/filters';
+import { pageInfo } from '@/lib/pagination';
 
 export const metadata = { title: 'Blogs' };
 
-export default async function Blogs() {
-  const posts = await prisma.blogPost.findMany({ where: { published: true }, orderBy: { id: 'desc' } });
+export default async function Blogs(props) {
+  const sp = readParams(await props.searchParams);
+  const where = { published: true };
+  const list = pageInfo(await prisma.blogPost.count({ where }), sp.page, 9);
+  const posts = await prisma.blogPost.findMany({ where, orderBy: { id: 'desc' }, skip: list.skip, take: list.perPage });
   return (
     <div className="container-x py-12">
       <h1 className="text-4xl">Blogs</h1>
@@ -17,6 +23,7 @@ export default async function Blogs() {
           </Link>
         ))}
       </div>
+      <Pagination info={list} path="/blogs" params={sp} />
     </div>
   );
 }

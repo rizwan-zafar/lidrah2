@@ -96,6 +96,8 @@ jobs:
           ENV_AUTH_SECRET: ${{ secrets.ENV_AUTH_SECRET }}
           ENV_NEXT_PUBLIC_SITE_URL: ${{ secrets.ENV_NEXT_PUBLIC_SITE_URL }}
           SITE_NAME: ${{ vars.NEXT_PUBLIC_SITE_NAME || 'Lidrah' }}
+          STRIPE_SECRET_KEY: ${{ secrets.ENV_STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.ENV_STRIPE_WEBHOOK_SECRET }}
           GEO_COUNTRY_HEADER: ${{ vars.GEO_COUNTRY_HEADER }}
           GEO_LOOKUP_URL: ${{ vars.GEO_LOOKUP_URL }}
           GEO_PROXY_HOPS: ${{ vars.GEO_PROXY_HOPS }}
@@ -108,7 +110,7 @@ jobs:
             printf "JWT_SECRET='%s'\n" "$ENV_AUTH_SECRET"
             printf "NEXT_PUBLIC_SITE_URL='%s'\n" "$ENV_NEXT_PUBLIC_SITE_URL"
             printf "NEXT_PUBLIC_SITE_NAME='%s'\n" "$SITE_NAME"
-            for name in GEO_COUNTRY_HEADER GEO_LOOKUP_URL GEO_PROXY_HOPS; do
+            for name in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET GEO_COUNTRY_HEADER GEO_LOOKUP_URL GEO_PROXY_HOPS; do
               if [ -n "${!name}" ]; then printf "%s='%s'\n" "$name" "${!name}"; fi
             done
           } > /tmp/production.env

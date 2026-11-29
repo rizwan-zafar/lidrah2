@@ -10,7 +10,14 @@ require('@next/env').loadEnvConfig(process.cwd(), true);
 const { databaseConfig } = require('../lib/db-adapter.cjs');
 
 const root = path.join(__dirname, '..');
-const schema = fs.readFileSync(path.join(root, 'prisma/migrations/0_init/migration.sql'), 'utf8');
+const migrations = path.join(root, 'prisma/migrations');
+// every migration in order: the first creates the tables, later ones add to them
+const schema = fs.readdirSync(migrations, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  .map((d) => fs.readFileSync(path.join(migrations, d, 'migration.sql'), 'utf8'))
+  .join('\n');
 // real table names: MySQL on Windows reports them in lower case, but Linux servers are case-sensitive
 const tables = [...schema.matchAll(/CREATE TABLE `([^`]+)`/g)].map((m) => m[1]);
 const PRIVATE = ['User', 'Order', 'OrderItem', 'Subscriber'];

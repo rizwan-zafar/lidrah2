@@ -4,6 +4,7 @@ import { getUser } from '@/lib/auth';
 import { imgs } from '@/lib/utils';
 import { getCountry } from '@/lib/country';
 import { availableProducts, currencyFor, isHome, isProductAvailable, localize } from '@/lib/availability';
+import { createPaymentSession, releaseOrder, siteUrl, stripeEnabled, sweepAbandoned } from '@/lib/payments';
 
 export async function POST(req) {
   // only signed-in customers can order, checked here so it cannot be skipped
@@ -20,6 +21,12 @@ export async function POST(req) {
   // visitors in Pakistan order within Pakistan; everyone else says where to deliver
   const deliverTo = isHome(country) ? 'Pakistan' : String(body.country || '').trim().slice(0, 60);
   if (!deliverTo) return NextResponse.json({ error: 'Please enter your country' }, { status: 400 });
+  // decided here, never by the browser: cash on delivery in Pakistan, card payment everywhere else
+  const byCard = !isHome(country);
+  if (byCard) {
+    if (!stripeEnabled()) return NextResponse.json({ error: 'Card payment is not available yet. Please order on WhatsApp.' }, { status: 503 });
+    await sweepAbandoned();
+  }
   const notAvailable = (ids) =>
     NextResponse.json({ error: 'An item in your cart is not available. Please review your cart and try again.', unavailable: ids }, { status: 400 });
   const lines = [];
@@ -37,6 +44,8 @@ export async function POST(req) {
   const shipping = 0; // delivery is free in every market
   const orderNo = 'LD' + Date.now().toString().slice(-8) + Math.floor(Math.random() * 90 + 10);
 
+  if (byCard && subtotal < 50) return NextResponse.json({ error: 'The order total is too small for card payment' }, { status: 400 });
+
   const productIds = [...new Set(lines.map((l) => l.product.id))];
   const order = await prisma.$transaction(async (tx) => {
     // check again at the moment of writing, in case an admin changed availability meanwhile
@@ -45,7 +54,7 @@ export async function POST(req) {
     const created = await tx.order.create({
       data: {
         orderNo, userId: user.id, name, email, phone, address, city, notes: notes || null,
-        subtotal, shipping, total: subtotal + shipping, paymentMethod: 'COD',
+        subtotal, shipping, total: subtotal + shipping, paymentMethod: byCard ? 'STRIPE' : 'COD',
         currency: currencyFor(country), country: deliverTo,
         items: {
           create: lines.map((l) => ({
@@ -55,6 +64,7 @@ export async function POST(req) {
           })),
         },
       },
+      include: { items: true },
     });
     for (const l of lines) {
       await tx.variant.update({ where: { id: l.variant.id }, data: { stock: { decrement: l.qty } } });
@@ -63,5 +73,19 @@ export async function POST(req) {
   });
 
   if (!order) return notAvailable(productIds);
-  return NextResponse.json({ ok: true, orderNo: order.orderNo });
+  // remember the delivery details for next time; the order stands even if this fails
+  await prisma.user
+    .update({ where: { id: user.id }, data: { phone, address, city, country: deliverTo } })
+    .catch((error) => console.error(`Could not save delivery details for ${order.orderNo}: ${error.message}`));
+  if (!byCard) return NextResponse.json({ ok: true, orderNo: order.orderNo });
+
+  try {
+    const session = await createPaymentSession(order, siteUrl(req));
+    await prisma.order.update({ where: { id: order.id }, data: { stripeSessionId: session.id } });
+    return NextResponse.json({ ok: true, orderNo: order.orderNo, url: session.url });
+  } catch (error) {
+    console.error(`Stripe could not start payment for ${order.orderNo}: ${error.message}`);
+    await releaseOrder(order.id);
+    return NextResponse.json({ error: 'We could not open the payment page. Please try again.' }, { status: 502 });
+  }
 }

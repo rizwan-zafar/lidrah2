@@ -1,18 +1,56 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { getUser } from '@/lib/auth';
 import { money } from '@/lib/utils';
+import { stripeEnabled, syncOrder } from '@/lib/payments';
+import ClearPaidCart from './ClearPaidCart';
 
-export const metadata = { title: 'Order confirmed' };
+export const metadata = { title: 'Your order' };
 
-export default async function OrderDone(props) {
-  const params = await props.params;
-  const o = await prisma.order.findUnique({ where: { orderNo: params.orderNo }, include: { items: true } });
-  if (!o) notFound();
+export default async function OrderPage(props) {
+  const { orderNo } = await props.params;
+  const user = await getUser();
+  if (!user) redirect(`/account/login?next=${encodeURIComponent(`/order/${orderNo}`)}`);
+
+  const find = () => prisma.order.findUnique({ where: { orderNo }, include: { items: true } });
+  let o = await find();
+  // an order holds personal details: only its customer and the admin may see it
+  if (!o || (o.userId !== user.id && user.role !== 'ADMIN')) notFound();
+
+  const card = o.paymentMethod === 'STRIPE';
+  let session = null;
+  if (card && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED' && stripeEnabled()) {
+    try {
+      session = await syncOrder(o);
+      o = await find();
+    } catch (error) {
+      console.error(`Could not check order ${orderNo}: ${error.message}`);
+    }
+  }
+
+  const paid = o.paymentStatus === 'PAID';
+  const cancelled = o.status === 'CANCELLED';
+  const waiting = card && !paid && !cancelled;
+  const first = o.name.split(' ')[0];
+
+  let title = `Thank you, ${first}!`;
+  let message = 'has been received. Payment: cash on delivery.';
+  if (card && paid) message = cancelled ? 'is cancelled. We received your payment and will contact you about the refund.' : 'is confirmed. Your card payment was received.';
+  if (card && !paid) {
+    title = cancelled ? 'Order cancelled' : 'Payment not completed';
+    message = cancelled ? 'was cancelled because it was not paid.'
+      : session?.status === 'complete' ? 'is waiting for your payment to clear.'
+      : 'is not confirmed yet. Complete the payment to place it.';
+  }
+  if (!card && cancelled) { title = 'Order cancelled'; message = 'has been cancelled.'; }
+
   return (
     <div className="container-x max-w-2xl py-16">
-      <h1 className="text-4xl">Thank you, {o.name.split(' ')[0]}!</h1>
-      <p className="mt-2 text-neutral-600">Your order <strong>{o.orderNo}</strong> has been received. Payment: cash on delivery.</p>
+      {card && paid && <ClearPaidCart orderNo={o.orderNo} />}
+      <h1 className="text-4xl">{title}</h1>
+      <p className="mt-2 text-neutral-600" role="status">Your order <strong>{o.orderNo}</strong> {message}</p>
+      {waiting && session?.status === 'open' && session.url && <a href={session.url} className="btn mt-5">Complete payment</a>}
       <div className="mt-8 space-y-2 border p-6 text-sm">
         {o.items.map((i) => (
           <div key={i.id} className="flex justify-between"><span>{i.name} ({i.size}) × {i.qty}</span><span>{money(i.price * i.qty, o.currency)}</span></div>

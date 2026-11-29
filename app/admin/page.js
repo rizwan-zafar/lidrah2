@@ -8,7 +8,7 @@ export default async function Dashboard() {
     prisma.order.count(),
     prisma.user.count({ where: { role: 'USER' } }),
     prisma.subscriber.count(),
-    prisma.order.groupBy({ by: ['currency'], _sum: { total: true }, where: { status: { not: 'CANCELLED' } } }),
+    prisma.order.groupBy({ by: ['currency'], _sum: { total: true }, where: { status: { not: 'CANCELLED' }, NOT: { paymentMethod: 'STRIPE', paymentStatus: 'UNPAID' } } }),
     prisma.order.findMany({ orderBy: { id: 'desc' }, take: 8 }),
   ]);
   const cards = [['Products', products], ['Orders', orders], ['Customers', customers], ['Subscribers', subs], ...['PKR', 'USD'].map((c) => [`Revenue (${c})`, money(revenue.find((r) => r.currency === c)?._sum.total || 0, c)])];

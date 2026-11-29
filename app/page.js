@@ -5,15 +5,15 @@ import QuickAdd from '@/components/QuickAdd';
 import { CashIcon, TruckIcon, SwapIcon, ShieldIcon } from '@/components/Icons';
 import { money, imgs } from '@/lib/utils';
 import { getCountry, getHiddenCategories, filterByLink } from '@/lib/country';
-import { availableProducts, categoryWhere, localize } from '@/lib/availability';
+import { availableProducts, categoryWhere, isHome, localize } from '@/lib/availability';
 
-const MARQUEE = ['Free delivery on all orders', 'Cash on delivery', '15-day easy exchange'];
+const marquee = (home) => ['Free delivery on all orders', home ? 'Cash on delivery' : 'Secure payment', '15-day easy exchange'];
 
 // artwork shown on banners that have no photo of their own
 const HERO_ART = ['/art/formal-brown-c.svg', '/art/sneaker-tan-c.svg'];
 
+const payBenefit = (home) => (home ? [CashIcon, 'Cash on delivery', 'Pay when your parcel arrives.'] : [CashIcon, 'Secure payment', 'Your payment details stay protected.']);
 const BENEFITS = [
-  [CashIcon, 'Cash on delivery', 'Pay when your parcel arrives.'],
   [TruckIcon, 'Free delivery', 'On every order, with no minimum.'],
   [SwapIcon, '15-day easy exchange', 'Wrong size? We will swap it.'],
   [ShieldIcon, 'Quality promise', 'Carefully finished materials in every pair.'],
@@ -52,7 +52,7 @@ export default async function Home() {
         <div className="marquee-track">
           {[0, 1].map((g) => (
             <div key={g} className="marquee-group" aria-hidden={g === 1}>
-              {[...MARQUEE, ...MARQUEE].map((t, i) => <span key={i} className="contents">{t}<i>●</i></span>)}
+              {[...marquee(isHome(country)), ...marquee(isHome(country))].map((t, i) => <span key={i} className="contents">{t}<i>●</i></span>)}
             </div>
           ))}
         </div>
@@ -137,7 +137,7 @@ export default async function Home() {
 
       <section className="sec bg-brand-soft">
         <div className="wrap benefits">
-          {BENEFITS.map(([Icon, title, text]) => (
+          {[payBenefit(isHome(country)), ...BENEFITS].map(([Icon, title, text]) => (
             <div key={title} className="benefit">
               <i><Icon size={17} /></i>
               <div><h3>{title}</h3><p>{text}</p></div>

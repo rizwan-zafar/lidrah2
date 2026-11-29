@@ -3,15 +3,22 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { money } from '@/lib/utils';
 import LogoutButton from '@/components/LogoutButton';
+import Pagination from '@/components/Pagination';
+import { readParams } from '@/lib/filters';
+import { pageInfo } from '@/lib/pagination';
+import ProfileCard from './ProfileCard';
 
 export const metadata = { title: 'My account' };
 
-export default async function Account() {
+export default async function Account(props) {
   const user = await requireUser();
-  const orders = await prisma.order.findMany({ where: { userId: user.id }, include: { items: true }, orderBy: { id: 'desc' } });
+  const sp = readParams(await props.searchParams);
+  const where = { userId: user.id };
+  const list = pageInfo(await prisma.order.count({ where }), sp.page, 10);
+  const orders = await prisma.order.findMany({ where, include: { items: true }, orderBy: { id: 'desc' }, skip: list.skip, take: list.perPage });
   return (
     <div className="container-x max-w-3xl py-12">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl">Hello, {user.name.split(' ')[0]}</h1>
           <p className="text-sm text-neutral-500">{user.email}</p>
@@ -21,6 +28,7 @@ export default async function Account() {
           <LogoutButton />
         </div>
       </div>
+      <ProfileCard user={user} error={sp.error} saved={sp.saved} />
       <h2 className="mb-4 mt-10 text-2xl">Order history</h2>
       {orders.length === 0 ? (
         <p className="text-neutral-500">No orders yet.</p>
@@ -34,6 +42,7 @@ export default async function Account() {
           ))}
         </div>
       )}
+      <Pagination info={list} path="/account" params={sp} />
     </div>
   );
 }

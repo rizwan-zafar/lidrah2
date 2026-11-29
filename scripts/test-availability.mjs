@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { PrismaClient } from '@prisma/client';
 import { SignJWT } from 'jose';
 import adapter from '../lib/db-adapter.cjs';
+import { startFakeStripe } from './fake-stripe.mjs';
 
 for (const line of readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)) {
   const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
@@ -23,6 +24,8 @@ const token = (c, secret = key) => new SignJWT({ c, use: 'geo' }).setProtectedHe
 const cookie = {};
 for (const c of ['PK', 'US', 'GB', 'AE']) cookie[c] = `${COOKIE}=${await token(c)}`;
 
+// orders from abroad are paid by card, simulated here (see fake-stripe.mjs for the server settings)
+const fake = await startFakeStripe();
 let passed = 0;
 const failures = [];
 const check = (name, ok, detail = '') => {
@@ -132,8 +135,8 @@ try {
       if (!visible) check(`${label} | ${country} | checkout rejects`, placed.status === 400 && placed.body.unavailable?.includes(p.id), JSON.stringify(placed.body));
       else {
         const saved = await prisma.order.findUnique({ where: { orderNo: placed.body.orderNo || '' }, include: { items: true } });
-        check(`${label} | ${country} | order saved with market price, free delivery, COD`,
-          !!saved && saved.total === price && saved.shipping === 0 && saved.currency === (pkv ? 'PKR' : 'USD') && saved.country === (pkv ? 'Pakistan' : 'Testland') && saved.items[0].price === price && saved.paymentMethod === 'COD',
+        check(`${label} | ${country} | order saved with market price, free delivery, right payment`,
+          !!saved && saved.total === price && saved.shipping === 0 && saved.currency === (pkv ? 'PKR' : 'USD') && saved.country === (pkv ? 'Pakistan' : 'Testland') && saved.items[0].price === price && saved.paymentMethod === (pkv ? 'COD' : 'STRIPE'),
           JSON.stringify(placed.body));
       }
     }
@@ -201,7 +204,12 @@ try {
   check('US IP address is treated as international', fromUs.status === 404);
   const saved = fromPk.setCookie.match(/lidrah_country=[^;]+/)?.[0];
   const again = await get(target, null, { cookie: saved || '', 'x-forwarded-for': '8.8.8.8' });
-  check('Saved country stays the same when the IP changes', again.status === 200 && !/lidrah_country=/.test(again.setCookie));
+  check('Country is checked again when the IP changes', again.status === 404 && /lidrah_country=/.test(again.setCookie), `status ${again.status}`);
+  const same = await get(target, null, { cookie: saved || '', 'x-forwarded-for': '39.32.0.1' });
+  check('Saved country is reused while the IP stays the same', same.status === 200 && !/lidrah_country=/.test(same.setCookie));
+  const back = await get(target, null, { cookie: again.setCookie.match(/lidrah_country=[^;]+/)?.[0] || '', 'x-forwarded-for': '39.32.0.1' });
+  check('Switching the IP back restores Pakistan', back.status === 200);
+  check('Pages may not be cached', /no-store/.test((await fetch(BASE + '/', { headers: { cookie: cookie.PK } })).headers.get('cache-control') || ''));
   const forged = await token('PK', new TextEncoder().encode('not-the-real-secret'));
   check('Forged cookie is ignored', (await get(target, null, { cookie: `${COOKIE}=${forged}` })).status === 404);
   check('Plain "PK" cookie is ignored', (await get(target, null, { cookie: `${COOKIE}=PK` })).status === 404);
@@ -221,6 +229,7 @@ try {
   await prisma.category.deleteMany({ where: { id: { in: made.categories.map((c) => c.id) } } });
   if (made.user) await prisma.user.delete({ where: { id: made.user.id } });
   await prisma.$disconnect();
+  fake.close();
 }
 
 console.log(`\n${passed} passed, ${failures.length} failed`);

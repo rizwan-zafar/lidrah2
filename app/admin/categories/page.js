@@ -1,18 +1,28 @@
 import { prisma } from '@/lib/prisma';
 import { saveCategory, deleteCategory, saveCollection, deleteCollection } from '../actions';
 import { MarketChecks } from '@/components/MarketFields';
+import AdminFilters from '@/components/AdminFilters';
+import Link from 'next/link';
+import { matches, readParams } from '@/lib/filters';
+import Pagination from '@/components/Pagination';
+import { pageOf } from '@/lib/pagination';
 
 export default async function AdminCategories(props) {
-  const searchParams = await props.searchParams;
+  const sp = readParams(await props.searchParams);
   const [cats, cols] = await Promise.all([
     prisma.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], include: { _count: { select: { products: true } } } }),
     prisma.collection.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { products: true } } } }),
   ]);
+  const shownCats = cats.filter((c) =>
+    matches(sp.q, c.name, c.slug) && (sp.market !== 'pk' || c.inPakistan) && (sp.market !== 'world' || c.isWorldwide));
+  const shownCols = cols.filter((c) => matches(sp.cq, c.name, c.slug, c.description));
+  const catList = pageOf(shownCats, sp.page, 15);
+  const colList = pageOf(shownCols, sp.cpage, 15);
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="text-3xl">Categories</h1>
-        {searchParams?.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{searchParams.error}</p>}
+        <h1 className="text-3xl">Categories ({shownCats.length === cats.length ? cats.length : `${shownCats.length} of ${cats.length}`})</h1>
+        {sp.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
         <form action={saveCategory} className="mt-4 flex flex-wrap gap-2">
           <input required name="name" placeholder="New category name" className="input max-w-xs" />
           <input name="image" placeholder="Image URL (optional)" className="input max-w-xs" />
@@ -20,9 +30,18 @@ export default async function AdminCategories(props) {
           <MarketChecks />
           <button className="btn">Add</button>
         </form>
-        <table className="mt-6 w-full text-left text-sm">
+        <div className="mt-6 border-t pt-2">
+          <AdminFilters
+            action="/admin/categories"
+            values={sp}
+            keep={{ cq: sp.cq, cpage: sp.cpage }}
+            search={{ name: 'q', placeholder: 'Search categories' }}
+            selects={[{ name: 'market', label: 'Any market', options: [['pk', 'Pakistan'], ['world', 'Worldwide']] }]}
+          />
+        </div>
+        <table className="mt-4 w-full text-left text-sm">
           <tbody>
-            {cats.map((c) => (
+            {catList.rows.map((c) => (
               <tr key={c.id} className="border-b">
                 <td className="py-2">
                   <form key={`${c.name}-${c.inPakistan}-${c.isWorldwide}`} action={saveCategory} className="flex items-center gap-2">
@@ -34,24 +53,34 @@ export default async function AdminCategories(props) {
                     <button className="btn-outline !px-4 !py-2">Save</button>
                   </form>
                 </td>
-                <td className="text-neutral-500">{c._count.products} products</td>
+                <td><Link href={`/admin/products?category=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
                 <td><form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
               </tr>
             ))}
           </tbody>
         </table>
+        {!shownCats.length && <p className="py-6 text-center text-sm text-neutral-500">No categories match.</p>}
+        <Pagination info={catList} path="/admin/categories" params={sp} scroll={false} />
       </div>
 
       <div>
-        <h2 className="text-3xl">Collections</h2>
+        <h2 className="text-3xl">Collections ({shownCols.length === cols.length ? cols.length : `${shownCols.length} of ${cols.length}`})</h2>
         <form action={saveCollection} className="mt-4 flex flex-wrap gap-2">
           <input required name="name" placeholder="New collection name" className="input max-w-xs" />
           <input name="description" placeholder="Description" className="input max-w-sm" />
           <button className="btn">Add</button>
         </form>
-        <table className="mt-6 w-full text-left text-sm">
+        <div className="mt-6 border-t pt-2">
+          <AdminFilters
+            action="/admin/categories"
+            values={sp}
+            keep={{ q: sp.q, market: sp.market, page: sp.page }}
+            search={{ name: 'cq', placeholder: 'Search collections' }}
+          />
+        </div>
+        <table className="mt-4 w-full text-left text-sm">
           <tbody>
-            {cols.map((c) => (
+            {colList.rows.map((c) => (
               <tr key={c.id} className="border-b">
                 <td className="py-2">
                   <form action={saveCollection} className="flex gap-2">
@@ -61,12 +90,14 @@ export default async function AdminCategories(props) {
                     <button className="btn-outline !px-4 !py-2">Save</button>
                   </form>
                 </td>
-                <td className="text-neutral-500">{c._count.products} products</td>
+                <td><Link href={`/admin/products?collection=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
                 <td><form action={deleteCollection}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
               </tr>
             ))}
           </tbody>
         </table>
+        {!shownCols.length && <p className="py-6 text-center text-sm text-neutral-500">No collections match.</p>}
+        <Pagination info={colList} path="/admin/categories" params={sp} name="cpage" scroll={false} />
       </div>
     </div>
   );

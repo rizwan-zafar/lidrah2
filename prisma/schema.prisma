@@ -34,6 +34,10 @@ model User {
   name         String
   email        String   @unique
   phone        String?
+  // delivery details, saved at checkout to fill the next one
+  address      String?  @db.Text
+  city         String?
+  country      String?
   passwordHash String
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
@@ -119,6 +123,10 @@ model Order {
   country       String      @default("Pakistan")
   status        OrderStatus @default(PENDING)
   paymentMethod String      @default("COD")
+  // card payments: UNPAID until Stripe confirms the money, then PAID
+  paymentStatus   String    @default("UNPAID")
+  stripeSessionId String?   @unique
+  paidAt          DateTime?
   items         OrderItem[]
   createdAt     DateTime    @default(now())
 }

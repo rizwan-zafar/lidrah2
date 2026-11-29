@@ -1,19 +1,41 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCart } from '@/components/CartProvider';
 import { money } from '@/lib/utils';
 import { RemovedNotice } from '@/components/CartLines';
+import { WhatsAppIcon } from '@/components/Icons';
+import { WHATSAPP_URL } from '@/lib/contact';
 
-export default function CheckoutForm({ user }) {
+export default function CheckoutForm({ user, payment, cancelled }) {
   const { items, subtotal, currency, clear, revalidate } = useCart();
   const abroad = currency === 'USD';
   const router = useRouter();
-  const [f, setF] = useState({ name: user.name || '', email: user.email || '', phone: user.phone || '', address: '', city: '', country: '', notes: '' });
+  // filled from the profile; the country box is only for orders abroad, so "Pakistan" is not carried into it
+  const [f, setF] = useState({
+    name: user.name || '', email: user.email || '', phone: user.phone || '', address: user.address || '', city: user.city || '',
+    country: user.country && user.country !== 'Pakistan' ? user.country : '', notes: '',
+  });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  // back from Stripe without paying: release the held stock
+  useEffect(() => {
+    if (cancelled) fetch(`/api/orders/${cancelled}/cancel`, { method: 'POST' }).catch(() => {});
+  }, [cancelled]);
+  // the browser's Back button can restore this page with the button still disabled
+  useEffect(() => {
+    const restore = () => setBusy(false);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
+  const whatsappOrder = () => {
+    const list = items.map((i) => `• ${i.name}${i.color ? ` (${i.color})` : ''}, size ${i.size} × ${i.qty}`).join('\n');
+    return `${WHATSAPP_URL}?text=${encodeURIComponent(`Hello Lidrah, I would like to order:\n${list}\nTotal: ${money(subtotal, currency)}\nName: ${f.name}`)}`;
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -23,7 +45,7 @@ export default function CheckoutForm({ user }) {
       body: JSON.stringify({ ...f, items: items.map((i) => ({ productId: i.productId, size: i.size, qty: i.qty })) }),
     });
     const d = await r.json();
-    setBusy(false);
+    if (!d.url) setBusy(false);
     if (r.status === 401) {
       // the session ended: sign in again, the cart is kept
       window.location.href = '/account/login?next=/checkout';
@@ -32,6 +54,12 @@ export default function CheckoutForm({ user }) {
     if (!r.ok) {
       if (d.unavailable) revalidate();
       return setErr(d.error || 'Could not place order');
+    }
+    if (d.url) {
+      // the cart is emptied only after the payment succeeds
+      localStorage.setItem('lidrah_pending_order', d.orderNo);
+      window.location.href = d.url;
+      return;
     }
     clear();
     router.push(`/order/${d.orderNo}`);
@@ -46,12 +74,31 @@ export default function CheckoutForm({ user }) {
       </div>
     );
 
+  if (payment === 'whatsapp')
+    return (
+      <div className="container-x max-w-xl py-16">
+        <h1 className="text-4xl">Checkout</h1>
+        <p className="mt-4 text-sm leading-7">Card payment is coming soon. Send us your order on WhatsApp and we will arrange payment and delivery with you.</p>
+        <ul className="mt-6 space-y-2 rounded-2xl bg-brand-soft p-6 text-sm">
+          {items.map((i) => (
+            <li key={i.productId + i.size} className="flex justify-between gap-3">
+              <span>{i.name} ({i.color && `${i.color}, `}{i.size}) × {i.qty}</span>
+              <span>{money(i.price * i.qty, i.currency || currency)}</span>
+            </li>
+          ))}
+          <li className="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{money(subtotal, currency)}</span></li>
+        </ul>
+        <a href={whatsappOrder()} target="_blank" rel="noreferrer" className="btn mt-6 w-full"><WhatsAppIcon size={18} /> Order on WhatsApp</a>
+      </div>
+    );
+
   return (
     <div className="container-x py-10">
       <h1 className="text-4xl">Checkout</h1>
       <form onSubmit={submit} className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="space-y-4">
           <RemovedNotice />
+          {cancelled && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm">Payment was not completed. Your cart is saved, so you can try again.</p>}
           <div><label className="label">Full name *</label><input required className="input" value={f.name} onChange={set('name')} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="label">Email *</label><input required type="email" className="input" value={f.email} onChange={set('email')} /></div>
@@ -61,7 +108,12 @@ export default function CheckoutForm({ user }) {
           <div><label className="label">City *</label><input required className="input" value={f.city} onChange={set('city')} /></div>
           {abroad && <div><label className="label">Country *</label><input required maxLength={60} autoComplete="country-name" className="input" value={f.country} onChange={set('country')} /></div>}
           <div><label className="label">Order notes</label><textarea className="input" rows={3} value={f.notes} onChange={set('notes')} /></div>
-          <p className="rounded-xl bg-brand-soft p-3 text-sm">Order will be placed as <strong>Cash on delivery</strong>.</p>
+          <p className="text-xs text-neutral-500">Your phone and delivery address are saved to your profile for next time.</p>
+          <p className="rounded-xl bg-brand-soft p-3 text-sm">
+            {payment === 'card'
+              ? <><strong>Pay by card.</strong> You will enter your card details on Stripe's secure payment page.</>
+              : <>Order will be placed as <strong>Cash on delivery</strong>.</>}
+          </p>
           {err && <p className="text-sm text-red-600">{err}</p>}
         </div>
 
@@ -77,7 +129,7 @@ export default function CheckoutForm({ user }) {
           <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotal, currency)}</span></div>
           <div className="flex justify-between"><span>Delivery</span><span>Free</span></div>
           <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{money(subtotal, currency)}</span></div>
-          <button disabled={busy} className="btn w-full">{busy ? 'Placing order…' : 'Place order'}</button>
+          <button disabled={busy} className="btn w-full">{busy ? 'Please wait…' : payment === 'card' ? 'Continue to payment' : 'Place order'}</button>
         </aside>
       </form>
     </div>

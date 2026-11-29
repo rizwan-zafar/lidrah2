@@ -69,11 +69,11 @@ export default function CartProvider({ children, currency = 'PKR' }) {
 
   const value = useMemo(
     () => ({
-      items, currency, open, setOpen, add, setQty, remove, clear, removed, revalidate,
+      items, ready, currency, open, setOpen, add, setQty, remove, clear, removed, revalidate,
       count: items.reduce((s, x) => s + x.qty, 0),
       subtotal: items.reduce((s, x) => s + x.qty * x.price, 0),
     }),
-    [items, open, removed, currency]
+    [items, open, removed, currency, ready]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

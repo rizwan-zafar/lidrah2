@@ -1,16 +1,25 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { slugify } from '@/lib/utils';
 import { IMAGE_TYPES } from '@/lib/uploads';
+import { cancelPayment } from '@/lib/payments';
 
 const s = (fd, k) => String(fd.get(k) ?? '').trim();
 const n = (fd, k) => { const v = parseInt(s(fd, k)); return isNaN(v) ? null : v; };
 const done = (p) => { revalidatePath('/', 'layout'); redirect(p); };
+// after changing a row, return to the same page and filters of the list it was on
+const backTo = async (path) => {
+  const from = URL.parse((await headers()).get('referer') || '');
+  if (from?.pathname !== path) return path;
+  from.searchParams.delete('error');
+  return path + from.search;
+};
 const cents = (fd, k) => { const v = Number(s(fd, k)); return Number.isFinite(v) && v > 0 && v < 1000000 ? Math.round(v * 100) : null; };
 const markets = (fd) => ({ inPakistan: fd.get('inPakistan') === 'on', isWorldwide: fd.get('isWorldwide') === 'on' });
 
@@ -208,13 +217,13 @@ export async function fillUsdPrices(fd) {
       data: { priceUsdCents: toCents(p.price), comparePriceUsdCents: p.comparePrice > p.price ? toCents(p.comparePrice) : null },
     }))
   );
-  done('/admin/products');
+  done(await backTo('/admin/products'));
 }
 
 export async function deleteProduct(fd) {
   await requireAdmin();
   await prisma.product.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/products');
+  done(await backTo('/admin/products'));
 }
 
 /* ---------- Categories / Collections ---------- */
@@ -227,12 +236,12 @@ export async function saveCategory(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.category.update({ where: { id }, data });
   else await prisma.category.create({ data });
-  done('/admin/categories');
+  done(id ? await backTo('/admin/categories') : '/admin/categories');
 }
 export async function deleteCategory(fd) {
   await requireAdmin();
   await prisma.category.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/categories');
+  done(await backTo('/admin/categories'));
 }
 export async function saveCollection(fd) {
   await requireAdmin();
@@ -242,12 +251,12 @@ export async function saveCollection(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.collection.update({ where: { id }, data });
   else await prisma.collection.create({ data });
-  done('/admin/categories');
+  done(id ? await backTo('/admin/categories') : '/admin/categories');
 }
 export async function deleteCollection(fd) {
   await requireAdmin();
   await prisma.collection.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/categories');
+  done(await backTo('/admin/categories'));
 }
 
 /* ---------- Orders ---------- */
@@ -257,6 +266,18 @@ export async function updateOrderStatus(fd) {
   const status = s(fd, 'status');
   const order = await prisma.order.findUnique({ where: { id }, include: { items: true } });
   if (!order) return;
+  const page = `/admin/orders/${id}`;
+  const refuse = (message) => redirect(`${page}?error=${encodeURIComponent(message)}`);
+  if (order.paymentMethod === 'STRIPE' && order.paymentStatus !== 'PAID') {
+    if (status === 'PENDING' && order.status === 'PENDING') return done(page);
+    if (status !== 'CANCELLED') refuse('This card order is not paid, so it cannot be confirmed or shipped.');
+    // closes Stripe's payment page and restores stock in one step
+    if (order.status !== 'CANCELLED') {
+      const released = await cancelPayment(order).catch(() => false);
+      if (!released) refuse('Could not cancel: the payment may be in progress. Check it in Stripe and try again.');
+    }
+    return done(page);
+  }
   // restock when an order gets cancelled
   if (status === 'CANCELLED' && order.status !== 'CANCELLED') {
     for (const it of order.items) {
@@ -280,12 +301,12 @@ export async function saveBanner(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.banner.update({ where: { id }, data });
   else await prisma.banner.create({ data });
-  done('/admin/banners');
+  done(id ? await backTo('/admin/banners') : '/admin/banners');
 }
 export async function deleteBanner(fd) {
   await requireAdmin();
   await prisma.banner.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/banners');
+  done(await backTo('/admin/banners'));
 }
 
 /* ---------- Blog ---------- */
@@ -298,12 +319,12 @@ export async function saveBlog(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.blogPost.update({ where: { id }, data });
   else await prisma.blogPost.create({ data: { ...data, slug: slugify(title) + '-' + Date.now().toString().slice(-4) } });
-  done('/admin/blog');
+  done(id ? await backTo('/admin/blog') : '/admin/blog');
 }
 export async function deleteBlog(fd) {
   await requireAdmin();
   await prisma.blogPost.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/blog');
+  done(await backTo('/admin/blog'));
 }
 
 /* ---------- CMS pages ---------- */
@@ -314,12 +335,12 @@ export async function savePage(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.page.update({ where: { id }, data });
   else await prisma.page.create({ data: { ...data, slug: s(fd, 'slug') ? slugify(s(fd, 'slug')) : slugify(title) } });
-  done('/admin/pages');
+  done(id ? await backTo('/admin/pages') : '/admin/pages');
 }
 export async function deletePage(fd) {
   await requireAdmin();
   await prisma.page.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/pages');
+  done(await backTo('/admin/pages'));
 }
 
 /* ---------- Stores ---------- */
@@ -329,17 +350,17 @@ export async function saveStore(fd) {
   const id = n(fd, 'id');
   if (id) await prisma.store.update({ where: { id }, data });
   else await prisma.store.create({ data });
-  done('/admin/stores');
+  done(id ? await backTo('/admin/stores') : '/admin/stores');
 }
 export async function deleteStore(fd) {
   await requireAdmin();
   await prisma.store.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/stores');
+  done(await backTo('/admin/stores'));
 }
 
 /* ---------- Subscribers / customers ---------- */
 export async function deleteSubscriber(fd) {
   await requireAdmin();
   await prisma.subscriber.delete({ where: { id: n(fd, 'id') } });
-  done('/admin/subscribers');
+  done(await backTo('/admin/subscribers'));
 }

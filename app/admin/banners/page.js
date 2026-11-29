@@ -1,5 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { saveBanner, deleteBanner } from '../actions';
+import AdminFilters from '@/components/AdminFilters';
+import { matches, readParams } from '@/lib/filters';
+import Pagination from '@/components/Pagination';
+import { pageOf } from '@/lib/pagination';
 
 function Form({ b }) {
   return (
@@ -18,18 +22,37 @@ function Form({ b }) {
   );
 }
 
-export default async function AdminBanners() {
-  const banners = await prisma.banner.findMany({ orderBy: [{ position: 'asc' }, { sortOrder: 'asc' }] });
+export default async function AdminBanners(props) {
+  const sp = readParams(await props.searchParams);
+  const all = await prisma.banner.findMany({ orderBy: [{ position: 'asc' }, { sortOrder: 'asc' }] });
+  const banners = all.filter((x) =>
+    matches(sp.q, x.title, x.subtitle, x.link) &&
+    (!sp.position || x.position === sp.position) &&
+    (!sp.status || x.isActive === (sp.status === 'active')));
+  const list = pageOf(banners, sp.page, 10);
   return (
     <div className="space-y-6">
       <h1 className="text-3xl">Banners</h1>
       <Form />
-      {banners.map((b) => (
+      <div className="border-t pt-2">
+        <AdminFilters
+          action="/admin/banners"
+          values={sp}
+          search={{ name: 'q', placeholder: 'Search title or link' }}
+          selects={[
+            { name: 'position', label: 'All positions', options: [...new Set(all.map((x) => x.position))].map((x) => [x, x]) },
+            { name: 'status', label: 'Any status', options: [['active', 'Active'], ['inactive', 'Inactive']] },
+          ]}
+        />
+      </div>
+      {!banners.length && <p className="text-center text-sm text-neutral-500">No banners match.</p>}
+      {list.rows.map((b) => (
         <div key={b.id}>
           <Form b={b} />
           <form action={deleteBanner} className="mt-1"><input type="hidden" name="id" value={b.id} /><button className="text-sm text-red-600 underline">Delete this banner</button></form>
         </div>
       ))}
+      <Pagination info={list} path="/admin/banners" params={sp} />
     </div>
   );
 }

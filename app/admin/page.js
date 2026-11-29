@@ -27,17 +27,19 @@ export default async function Dashboard() {
         ))}
       </div>
       <h2 className="mb-3 mt-10 text-xl">Recent orders</h2>
-      <table className="w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th></tr></thead>
-        <tbody>
-          {recent.map((o) => (
-            <tr key={o.id} className="border-b">
-              <td className="py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
-              <td>{o.name}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="atable w-full text-left text-sm">
+          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+          <tbody>
+            {recent.map((o) => (
+              <tr key={o.id} className="border-b">
+                <td className="atitle py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
+                <td data-label="Customer">{o.name}</td><td data-label="Status">{o.status}</td><td data-label="Total" className="text-right">{money(o.total, o.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

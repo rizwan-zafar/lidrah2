@@ -39,26 +39,28 @@ export default async function AdminCategories(props) {
             selects={[{ name: 'market', label: 'Any market', options: [['pk', 'Pakistan'], ['world', 'Worldwide']] }]}
           />
         </div>
-        <table className="mt-4 w-full text-left text-sm">
-          <tbody>
-            {catList.rows.map((c) => (
-              <tr key={c.id} className="border-b">
-                <td className="py-2">
-                  <form key={`${c.name}-${c.inPakistan}-${c.isWorldwide}`} action={saveCategory} className="flex items-center gap-2">
-                    <input type="hidden" name="id" value={c.id} />
-                    <input name="name" defaultValue={c.name} className="input !w-32" />
-                    <input name="image" defaultValue={c.image || ''} className="input !w-32" />
-                    <input name="sortOrder" type="number" defaultValue={c.sortOrder} className="input !w-16" />
-                    <MarketChecks row={c} />
-                    <button className="btn-outline !px-4 !py-2">Save</button>
-                  </form>
-                </td>
-                <td><Link href={`/admin/products?category=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
-                <td><form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="mt-4 overflow-x-auto">
+          <table className="atable w-full text-left text-sm">
+            <tbody>
+              {catList.rows.map((c) => (
+                <tr key={c.id} className="border-b">
+                  <td className="ablock py-2">
+                    <form key={`${c.name}-${c.inPakistan}-${c.isWorldwide}`} action={saveCategory} className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+                      <input type="hidden" name="id" value={c.id} />
+                      <input name="name" aria-label="Name" defaultValue={c.name} className="input md:!w-32" />
+                      <input name="image" aria-label="Image URL" placeholder="Image URL" defaultValue={c.image || ''} className="input md:!w-32" />
+                      <input name="sortOrder" type="number" aria-label="Order" defaultValue={c.sortOrder} className="input !w-20 md:!w-16" />
+                      <MarketChecks row={c} />
+                      <button className="btn-outline !px-4 !py-2">Save</button>
+                    </form>
+                  </td>
+                  <td className="acount"><Link href={`/admin/products?category=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
+                  <td className="adelete"><form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!shownCats.length && <p className="py-6 text-center text-sm text-neutral-500">No categories match.</p>}
         <Pagination info={catList} path="/admin/categories" params={sp} scroll={false} />
       </div>
@@ -78,24 +80,26 @@ export default async function AdminCategories(props) {
             search={{ name: 'cq', placeholder: 'Search collections' }}
           />
         </div>
-        <table className="mt-4 w-full text-left text-sm">
-          <tbody>
-            {colList.rows.map((c) => (
-              <tr key={c.id} className="border-b">
-                <td className="py-2">
-                  <form action={saveCollection} className="flex gap-2">
-                    <input type="hidden" name="id" value={c.id} />
-                    <input name="name" defaultValue={c.name} className="input max-w-xs" />
-                    <input name="description" defaultValue={c.description || ''} className="input max-w-sm" />
-                    <button className="btn-outline !px-4 !py-2">Save</button>
-                  </form>
-                </td>
-                <td><Link href={`/admin/products?collection=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
-                <td><form action={deleteCollection}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="mt-4 overflow-x-auto">
+          <table className="atable w-full text-left text-sm">
+            <tbody>
+              {colList.rows.map((c) => (
+                <tr key={c.id} className="border-b">
+                  <td className="ablock py-2">
+                    <form action={saveCollection} className="flex flex-wrap gap-2 md:flex-nowrap">
+                      <input type="hidden" name="id" value={c.id} />
+                      <input name="name" aria-label="Name" defaultValue={c.name} className="input md:max-w-xs" />
+                      <input name="description" aria-label="Description" placeholder="Description" defaultValue={c.description || ''} className="input md:max-w-sm" />
+                      <button className="btn-outline !px-4 !py-2">Save</button>
+                    </form>
+                  </td>
+                  <td className="acount"><Link href={`/admin/products?collection=${c.id}`} className="text-neutral-500 underline">{c._count.products} products</Link></td>
+                  <td className="adelete"><form action={deleteCollection}><input type="hidden" name="id" value={c.id} /><button className="text-red-600 underline">Delete</button></form></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!shownCols.length && <p className="py-6 text-center text-sm text-neutral-500">No collections match.</p>}
         <Pagination info={colList} path="/admin/categories" params={sp} name="cpage" scroll={false} />
       </div>

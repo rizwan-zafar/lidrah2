@@ -13,7 +13,7 @@ export default function AdminFilters({ action, values, search, selects = [], dat
 
   return (
     // the key resets every field when the address changes, for example after "Clear"
-    <Form key={own.map((k) => values[k] || '').join('|')} action={action} scroll={false} role="search" className="mt-4 flex flex-wrap items-end gap-2">
+    <Form key={own.map((k) => values[k] || '').join('|')} action={action} scroll={false} role="search" className="afilters mt-4 flex flex-wrap items-end gap-2">
       {kept.map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {search && (
         <input type="search" name={search.name} defaultValue={values[search.name] || ''} placeholder={search.placeholder} aria-label={search.placeholder} className="input !w-full sm:!w-72" />

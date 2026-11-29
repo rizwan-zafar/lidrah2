@@ -55,24 +55,26 @@ export default async function AdminOrders(props) {
         ]}
         dates={[{ name: 'from', label: 'From' }, { name: 'to', label: 'To' }]}
       />
-      <table className="mt-6 w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Actions</th></tr></thead>
-        <tbody>
-          {orders.map((o) => (
-            <tr key={o.id} className="border-b">
-              <td className="py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
-              <td>{o.createdAt.toLocaleDateString('en-GB')}</td><td>{o.name}</td><td>{o.city}, {o.country}</td>
-              <td>{o.items.reduce((s, i) => s + i.qty, 0)}</td><td>{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
-              <td>
-                <div className="flex justify-end gap-3">
-                  <Link href={`/admin/orders/${o.id}#edit`} className="text-brand-accent underline">Edit</Link>
-                  <form action={deleteOrder}><input type="hidden" name="id" value={o.id} /><ConfirmButton message={`Delete order ${o.orderNo} for good?${o.paymentStatus === 'PAID' ? ' It was paid by card: deleting it does not refund the money.' : ''}`}>Delete</ConfirmButton></form>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-6 overflow-x-auto">
+        <table className="atable w-full text-left text-sm">
+          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Customer</th><th>City</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Actions</th></tr></thead>
+          <tbody>
+            {orders.map((o) => (
+              <tr key={o.id} className="border-b">
+                <td className="atitle py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
+                <td data-label="Date">{o.createdAt.toLocaleDateString('en-GB')}</td><td data-label="Customer">{o.name}</td><td data-label="City">{o.city}, {o.country}</td>
+                <td data-label="Items">{o.items.reduce((s, i) => s + i.qty, 0)}</td><td data-label="Payment">{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td data-label="Status">{o.status}</td><td data-label="Total" className="text-right">{money(o.total, o.currency)}</td>
+                <td className="aactions">
+                  <div className="flex justify-end gap-3">
+                    <Link href={`/admin/orders/${o.id}#edit`} className="text-brand-accent underline">Edit</Link>
+                    <form action={deleteOrder}><input type="hidden" name="id" value={o.id} /><ConfirmButton message={`Delete order ${o.orderNo} for good?${o.paymentStatus === 'PAID' ? ' It was paid by card: deleting it does not refund the money.' : ''}`}>Delete</ConfirmButton></form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!orders.length && <p className="py-10 text-center text-sm text-neutral-500">No orders match.</p>}
       <Pagination info={list} path="/admin/orders" params={sp} />
     </div>

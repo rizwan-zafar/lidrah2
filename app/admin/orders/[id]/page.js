@@ -29,7 +29,7 @@ export default async function AdminOrder(props) {
         </p>
       )}
 
-      <form action={updateOrderStatus} className="mt-6 flex items-center gap-3">
+      <form action={updateOrderStatus} className="mt-6 flex flex-wrap items-center gap-3">
         <input type="hidden" name="id" value={o.id} />
         <select name="status" defaultValue={o.status} className="input max-w-xs">
           {['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => <option key={s}>{s}</option>)}
@@ -45,14 +45,16 @@ export default async function AdminOrder(props) {
         <div className="border p-4"><h3 className="mb-2 text-lg">Ship to</h3><p>{o.address}</p><p>{o.city}, {o.country}</p>{o.notes && <p className="mt-2 text-neutral-500">Note: {o.notes}</p>}</div>
       </div>
 
-      <table className="mt-8 w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Item</th><th>Size</th><th>Qty</th><th className="text-right">Price</th></tr></thead>
-        <tbody>
-          {o.items.map((i) => (
-            <tr key={i.id} className="border-b"><td className="py-2">{i.name}</td><td>{i.size}</td><td>{i.qty}</td><td className="text-right">{money(i.price * i.qty, o.currency)}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-8 overflow-x-auto">
+        <table className="atable w-full text-left text-sm">
+          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Item</th><th>Size</th><th>Qty</th><th className="text-right">Price</th></tr></thead>
+          <tbody>
+            {o.items.map((i) => (
+              <tr key={i.id} className="border-b"><td className="atitle py-2">{i.name}</td><td data-label="Size">{i.size}</td><td data-label="Qty">{i.qty}</td><td data-label="Price" className="text-right">{money(i.price * i.qty, o.currency)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="mt-4 space-y-1 text-right text-sm">
         <p>Subtotal: {money(o.subtotal, o.currency)}</p><p>Shipping: {money(o.shipping, o.currency)}</p><p className="text-base font-semibold">Total: {money(o.total, o.currency)}</p>
       </div>

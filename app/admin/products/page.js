@@ -41,7 +41,7 @@ export default async function AdminProducts(props) {
   const list = pageOf(shown, sp.page, 20);
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">Products ({shown.length === products.length ? products.length : `${shown.length} of ${products.length}`})</h1>
         <Link href="/admin/products/new" className="btn">Add product</Link>
       </div>
@@ -70,36 +70,42 @@ export default async function AdminProducts(props) {
           { name: 'sort', label: 'Newest first', options: [['name', 'Name A–Z'], ['price-asc', 'Price (Rs.), low to high'], ['price-desc', 'Price (Rs.), high to low'], ['stock', 'Stock, low to high']] },
         ]}
       />
-      <table className="mt-6 w-full text-left text-sm">
-        <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2"></th><th>Name</th><th>Colours</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th></th></tr></thead>
-        <tbody>
-          {list.rows.map((p) => (
-            <tr key={p.id} className="border-b">
-              <td className="py-2"><img src={imgs(p)[0]} alt="" className="h-10 w-10 object-cover" /></td>
-              <td><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div></td>
-              <td>
-                <Link href={`/admin/products/${p.id}#colours`} className="whitespace-nowrap text-brand-accent underline">
-                  {products.filter((x) => x.name === p.name && x.gender === p.gender).length} · Add / edit
-                </Link>
-              </td>
-              <td>{p.category?.name || '—'}</td>
-              <td className="whitespace-nowrap">
-                {p.inPakistan && <div>{money(p.price)}</div>}
-                {p.isWorldwide && (p.priceUsdCents ? <div>{money(p.priceUsdCents, 'USD')}</div> : <div className="text-xs text-red-600">No US$ price</div>)}
-              </td>
-              <td>{stockOf(p)}</td>
-              <td>{p.isActive ? 'Active' : 'Hidden'}</td>
-              <td>
-                {marketLabel(p)}
-                {p.category && ((p.inPakistan && !p.category.inPakistan) || (p.isWorldwide && !p.category.isWorldwide)) && <div className="text-xs text-neutral-400">limited by category</div>}
-              </td>
-              <td>
-                <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><button className="text-red-600 underline">Delete</button></form>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-6 overflow-x-auto">
+        <table className="atable w-full text-left text-sm">
+          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2"></th><th>Name</th><th>Colours</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th></th></tr></thead>
+          <tbody>
+            {list.rows.map((p) => (
+              <tr key={p.id} className="border-b">
+                <td className="aimg py-2"><img src={imgs(p)[0]} alt="" className="h-10 w-10 object-cover" /></td>
+                <td className="atitle"><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div></td>
+                <td data-label="Colours">
+                  <Link href={`/admin/products/${p.id}#colours`} className="whitespace-nowrap text-brand-accent underline">
+                    {products.filter((x) => x.name === p.name && x.gender === p.gender).length} · Add / edit
+                  </Link>
+                </td>
+                <td data-label="Category">{p.category?.name || '—'}</td>
+                <td data-label="Price" className="whitespace-nowrap">
+                  <div>
+                    {p.inPakistan && <div>{money(p.price)}</div>}
+                    {p.isWorldwide && (p.priceUsdCents ? <div>{money(p.priceUsdCents, 'USD')}</div> : <div className="text-xs text-red-600">No US$ price</div>)}
+                  </div>
+                </td>
+                <td data-label="Stock">{stockOf(p)}</td>
+                <td data-label="Status">{p.isActive ? 'Active' : 'Hidden'}</td>
+                <td data-label="Availability">
+                  <div>
+                    {marketLabel(p)}
+                    {p.category && ((p.inPakistan && !p.category.inPakistan) || (p.isWorldwide && !p.category.isWorldwide)) && <div className="text-xs text-neutral-400">limited by category</div>}
+                  </div>
+                </td>
+                <td className="aactions">
+                  <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><button className="text-red-600 underline">Delete</button></form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!shown.length && <p className="py-10 text-center text-sm text-neutral-500">No products match.</p>}
       <Pagination info={list} path="/admin/products" params={sp} />
     </div>

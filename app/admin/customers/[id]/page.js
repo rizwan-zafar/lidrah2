@@ -65,14 +65,14 @@ export default async function AdminCustomer(props) {
 
       <h2 className="mb-3 mt-10 text-xl">Orders ({list.total})</h2>
       {orders.length === 0 ? <p className="text-sm text-neutral-500">No orders.</p> : (
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto"><table className="atable w-full text-left text-sm">
           <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Order</th><th>Date</th><th>Status</th><th className="text-right">Total</th><th className="text-right">Actions</th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr key={o.id} className="border-b">
-                <td className="py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
-                <td>{o.createdAt.toLocaleDateString('en-GB')}</td><td>{o.status}</td><td className="text-right">{money(o.total, o.currency)}</td>
-                <td>
+                <td className="atitle py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
+                <td data-label="Date">{o.createdAt.toLocaleDateString('en-GB')}</td><td data-label="Status">{o.status}</td><td data-label="Total" className="text-right">{money(o.total, o.currency)}</td>
+                <td className="aactions">
                   <div className="flex justify-end gap-3">
                     <Link href={`/admin/orders/${o.id}#edit`} className="text-brand-accent underline">Edit</Link>
                     <form action={deleteOrder}><input type="hidden" name="id" value={o.id} /><ConfirmButton message={`Delete order ${o.orderNo} for good?`}>Delete</ConfirmButton></form>
@@ -81,7 +81,7 @@ export default async function AdminCustomer(props) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       <Pagination info={list} path={`/admin/customers/${u.id}`} params={sp} scroll={false} />
 

@@ -36,6 +36,10 @@ model User {
   phone        String?
   // delivery details, saved at checkout to fill the next one
   address      String?  @db.Text
+  // second address line, state and ZIP, used outside Pakistan
+  address2   String?
+  state      String?
+  postalCode String?
   city         String?
   country      String?
   passwordHash String
@@ -123,6 +127,10 @@ model Order {
   email         String
   phone         String
   address       String      @db.Text
+  // second address line, state and ZIP, used outside Pakistan
+  address2   String?
+  state      String?
+  postalCode String?
   city          String
   notes         String?     @db.Text
   subtotal      Int

@@ -7,6 +7,7 @@ import { getCountry, getHiddenCategories } from '@/lib/country';
 import { availableProducts, isAllowed, localize } from '@/lib/availability';
 import { GENDER_LABEL, buildFacets, filterProducts, priceUnit, sortOrder } from '@/lib/listing';
 import { readParams } from '@/lib/filters';
+import { HANDMADE_SLUG, HANDMADE_TEXT } from '@/lib/handmade';
 import { discountPct } from '@/lib/utils';
 import ProductCard from '@/components/ProductCard';
 import CollectionToolbar from '@/components/CollectionToolbar';
@@ -44,7 +45,7 @@ async function resolve(slug, country) {
   ]);
   if (cat) {
     if (!isAllowed(cat, country)) notFound();
-    return { title: cat.name, where: { categoryId: cat.id } };
+    return { title: cat.name, description: slug === HANDMADE_SLUG ? HANDMADE_TEXT : undefined, where: { categoryId: cat.id } };
   }
   if (col) return { title: col.name, description: col.description, where: { collections: { some: { id: col.id } } } };
   notFound();

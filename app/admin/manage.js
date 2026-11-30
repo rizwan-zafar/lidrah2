@@ -49,7 +49,7 @@ export async function updateCustomer(fd) {
   const user = await findCustomer(id(fd));
   const page = `/admin/customers/${user.id}`;
   const { data, error } = readFields(fd, {
-    name: { max: 100, required: true }, email: { max: 190, required: true }, phone: { max: 30 }, address: { max: 500 }, city: { max: 100 }, country: { max: 60 },
+    name: { max: 100, required: true }, email: { max: 190, required: true }, phone: { max: 30 }, address: { max: 500 }, address2: { max: 120 }, city: { max: 100 }, state: { max: 60 }, postalCode: { max: 20 }, country: { max: 60 },
   });
   if (error) go(page, 'error', error);
   data.email = data.email.toLowerCase();
@@ -127,7 +127,7 @@ export async function updateOrder(fd) {
   const page = `/admin/orders/${order.id}`;
   const { data, error } = readFields(fd, {
     name: { max: 100, required: true }, phone: { max: 30, required: true }, address: { max: 500, required: true },
-    city: { max: 100, required: true }, country: { max: 60, required: true }, notes: { max: 2000 },
+    address2: { max: 120 }, city: { max: 100, required: true }, state: { max: 60 }, postalCode: { max: 20 }, country: { max: 60, required: true }, notes: { max: 2000 },
   });
   if (error) go(page, 'error', error);
   await prisma.order.update({ where: { id: order.id }, data });

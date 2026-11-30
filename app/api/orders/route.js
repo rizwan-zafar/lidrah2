@@ -6,6 +6,7 @@ import { getCountry } from '@/lib/country';
 import { availableProducts, currencyFor, isHome, isProductAvailable, localize } from '@/lib/availability';
 import { needsVerification } from '@/lib/verify';
 import { queueOrderEmail } from '@/lib/emails';
+import { ADDRESS_LIMITS, US_NAME, checkForeignAddress, isUS } from '@/lib/address';
 import { createPaymentSession, releaseOrder, siteUrl, stripeEnabled, sweepAbandoned } from '@/lib/payments';
 
 export async function POST(req) {
@@ -24,8 +25,15 @@ export async function POST(req) {
   // Re-price everything from the database; never trust client prices.
   const country = await getCountry();
   // visitors in Pakistan order within Pakistan; everyone else says where to deliver
-  const deliverTo = isHome(country) ? 'Pakistan' : String(body.country || '').trim().slice(0, 60);
+  const part = (key) => String(body[key] || '').trim().slice(0, ADDRESS_LIMITS[key]);
+  const deliverTo = isHome(country) ? 'Pakistan' : isUS(part('country')) ? US_NAME : part('country');
   if (!deliverTo) return NextResponse.json({ error: 'Please enter your country' }, { status: 400 });
+  // second line, state and ZIP are kept only for orders abroad
+  const extra = isHome(country)
+    ? { address2: null, state: null, postalCode: null }
+    : { address2: part('address2') || null, state: (isUS(deliverTo) ? part('state').toUpperCase() : part('state')) || null, postalCode: part('postalCode') || null };
+  const wrong = isHome(country) ? '' : checkForeignAddress({ ...extra, country: deliverTo });
+  if (wrong) return NextResponse.json({ error: wrong }, { status: 400 });
   // decided here, never by the browser: cash on delivery in Pakistan, card payment everywhere else
   const byCard = !isHome(country);
   if (byCard) {
@@ -58,7 +66,7 @@ export async function POST(req) {
     if (allowed !== productIds.length) return null;
     const created = await tx.order.create({
       data: {
-        orderNo, userId: user.id, name, email, phone, address, city, notes: notes || null,
+        orderNo, userId: user.id, name, email, phone, address, city, ...extra, notes: notes || null,
         subtotal, shipping, total: subtotal + shipping, paymentMethod: byCard ? 'STRIPE' : 'COD',
         currency: currencyFor(country), country: deliverTo,
         items: {
@@ -80,7 +88,7 @@ export async function POST(req) {
   if (!order) return notAvailable(productIds);
   // remember the delivery details for next time; the order stands even if this fails
   await prisma.user
-    .update({ where: { id: user.id }, data: { phone, address, city, country: deliverTo } })
+    .update({ where: { id: user.id }, data: { phone, address, city, ...extra, country: deliverTo } })
     .catch((error) => console.error(`Could not save delivery details for ${order.orderNo}: ${error.message}`));
   if (!byCard) {
     queueOrderEmail(order.id, 'placed'); // card orders are emailed once the payment arrives

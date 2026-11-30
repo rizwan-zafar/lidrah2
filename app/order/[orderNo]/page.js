@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getUser } from '@/lib/auth';
 import { money } from '@/lib/utils';
 import { stripeEnabled, syncOrder } from '@/lib/payments';
+import { addressLines } from '@/lib/address';
 import ClearPaidCart from './ClearPaidCart';
 
 export const metadata = { title: 'Your order' };
@@ -59,7 +60,10 @@ export default async function OrderPage(props) {
         <div className="flex justify-between"><span>Delivery</span><span>{o.shipping ? money(o.shipping, o.currency) : 'Free'}</span></div>
         <div className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total, o.currency)}</span></div>
       </div>
-      <p className="mt-6 text-sm text-neutral-600">Delivering to {o.address}, {o.city}, {o.country}.</p>
+      <div className="mt-6 text-sm text-neutral-600">
+        <p>Delivering to:</p>
+        <address className="not-italic">{[o.name, ...addressLines(o)].map((line, i) => <span key={i} className="block">{line}</span>)}</address>
+      </div>
       <Link href="/collections/all" className="btn mt-8">Continue shopping</Link>
     </div>
   );

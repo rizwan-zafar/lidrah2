@@ -6,6 +6,7 @@ import { getCountry } from '@/lib/country';
 import { availableProducts, isHome, localize } from '@/lib/availability';
 import { money, imgs, discountPct } from '@/lib/utils';
 import { TruckIcon, SwapIcon, CashIcon, ChevronIcon } from '@/components/Icons';
+import { HANDMADE_LABEL, HANDMADE_LINK, isHandmade } from '@/lib/handmade';
 import AddToCart from './AddToCart';
 
 export async function generateMetadata(props) {
@@ -66,6 +67,7 @@ export default async function ProductPage(props) {
         </div>
 
         <div className="buy pt-5 md:pt-0">
+          {isHandmade(p) && <Link href={HANDMADE_LINK} className="badge-handmade static">✦ {HANDMADE_LABEL}</Link>}
           <p className="ptype">{gender}{p.category && ` · ${p.category.name}`}</p>
           <h1 className="mt-1 text-[40px] font-semibold leading-tight">{p.name}</h1>
           <p className="mt-1 text-xs text-brand/50">{p.sku}</p>

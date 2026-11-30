@@ -4,11 +4,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useCart } from './CartProvider';
 import Logo from './Logo';
+import { HANDMADE_LABEL, HANDMADE_LINK } from '@/lib/handmade';
 import { SearchIcon, UserIcon, BagIcon, MenuIcon, CloseIcon, ChevronIcon } from './Icons';
 
 const SUGGESTED = ['Sliders', 'Sandals', 'Peshawari', 'Sneakers', 'Loafers'];
 
-export default function Header({ user, nav: items, hidden }) {
+export default function Header({ user, nav: items, hidden, handmade }) {
   const suggested = SUGGESTED.filter((term) => !hidden.includes(term.toLowerCase()));
   const { count, setOpen } = useCart();
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function Header({ user, nav: items, hidden }) {
     document.fonts?.ready.then(fit);
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [items]);
+  }, [items, handmade]);
 
   // close overlays and any focused dropdown after navigating
   useEffect(() => {
@@ -70,6 +71,11 @@ export default function Header({ user, nav: items, hidden }) {
         <div className="hdr-wrap">
           <Logo />
           <nav ref={nav} className="nav" aria-label="Main navigation">
+            {handmade && (
+              <Link href={HANDMADE_LINK} className={`nav-handmade ${path === HANDMADE_LINK ? 'on' : ''}`} aria-current={path === HANDMADE_LINK ? 'page' : undefined}>
+                <span aria-hidden="true">✦</span> {HANDMADE_LABEL}
+              </Link>
+            )}
             {items.map((item) => (
               <div
                 key={item.label}
@@ -101,7 +107,10 @@ export default function Header({ user, nav: items, hidden }) {
         </div>
       </header>
 
-      <div className="mobile-top"><Logo /></div>
+      <div className="mobile-top">
+        <Logo />
+        {handmade && <Link href={HANDMADE_LINK} className="nav-handmade mobile"><span aria-hidden="true">✦</span> {HANDMADE_LABEL}</Link>}
+      </div>
 
       <div className="bnav">
         <button onClick={() => setPanel('search')} aria-label="Search"><SearchIcon size={22} /></button>
@@ -118,6 +127,12 @@ export default function Header({ user, nav: items, hidden }) {
               <button className="icon-btn" onClick={() => setPanel('')} aria-label="Close menu"><CloseIcon /></button>
             </div>
             <div className="sheet-body" onClick={(e) => e.target.closest('a') && setPanel('')}>
+              {handmade && (
+                <Link href={HANDMADE_LINK} className="menu-handmade">
+                  <span>✦ {HANDMADE_LABEL}</span>
+                  <small>Our signature collection →</small>
+                </Link>
+              )}
               {items.map((item) => (
                 <details key={item.label} className="menu-sec">
                   <summary>{item.label}</summary>

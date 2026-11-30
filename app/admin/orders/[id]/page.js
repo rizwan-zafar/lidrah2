@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
 import { updateOrderStatus } from '../../actions';
 import { mailEnabled } from '@/lib/mail';
+import { addressLines } from '@/lib/address';
 import Link from 'next/link';
 import ConfirmButton from '@/components/ConfirmButton';
 import { deleteOrder, updateOrder } from '../../manage';
@@ -42,7 +43,7 @@ export default async function AdminOrder(props) {
 
       <div className="mt-8 grid gap-6 text-sm sm:grid-cols-2">
         <div className="border p-4"><h3 className="mb-2 text-lg">Customer</h3><p>{o.name}</p><p>{o.email}</p><p>{o.phone}</p>{o.userId && <Link href={`/admin/customers/${o.userId}`} className="mt-2 inline-block text-brand-accent underline">View customer</Link>}</div>
-        <div className="border p-4"><h3 className="mb-2 text-lg">Ship to</h3><p>{o.address}</p><p>{o.city}, {o.country}</p>{o.notes && <p className="mt-2 text-neutral-500">Note: {o.notes}</p>}</div>
+        <div className="border p-4"><h3 className="mb-2 text-lg">Ship to</h3>{addressLines(o).map((line, i) => <p key={i}>{line}</p>)}{o.notes && <p className="mt-2 text-neutral-500">Note: {o.notes}</p>}</div>
       </div>
 
       <div className="mt-8 overflow-x-auto">
@@ -61,12 +62,15 @@ export default async function AdminOrder(props) {
 
       <details id="edit" className="mt-8 border p-4">
         <summary className="cursor-pointer text-sm font-semibold">Edit delivery details</summary>
-        <form key={[o.name, o.phone, o.address, o.city, o.country, o.notes].join('|')} action={updateOrder} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <form key={[o.name, o.phone, o.address, o.address2, o.city, o.state, o.postalCode, o.country, o.notes].join('|')} action={updateOrder} className="mt-4 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="id" value={o.id} />
           <div><label className="label" htmlFor="name">Name</label><input id="name" required maxLength={100} name="name" defaultValue={o.name} className="input" /></div>
           <div><label className="label" htmlFor="phone">Phone</label><input id="phone" required maxLength={30} name="phone" defaultValue={o.phone} className="input" /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="address">Address</label><input id="address" required maxLength={500} name="address" defaultValue={o.address} className="input" /></div>
           <div><label className="label" htmlFor="city">City</label><input id="city" required maxLength={100} name="city" defaultValue={o.city} className="input" /></div>
+          <div><label className="label" htmlFor="address2">Apartment, suite, unit</label><input id="address2" maxLength={120} name="address2" defaultValue={o.address2 || ''} className="input" /></div>
+          <div><label className="label" htmlFor="state">State / Province</label><input id="state" maxLength={60} name="state" defaultValue={o.state || ''} className="input" /></div>
+          <div><label className="label" htmlFor="postalCode">ZIP / Postal code</label><input id="postalCode" maxLength={20} name="postalCode" defaultValue={o.postalCode || ''} className="input" /></div>
           <div><label className="label" htmlFor="country">Country</label><input id="country" required maxLength={60} name="country" defaultValue={o.country} className="input" /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="notes">Notes</label><textarea id="notes" rows={3} maxLength={2000} name="notes" defaultValue={o.notes || ''} className="input" /></div>
           <div className="sm:col-span-2"><button className="btn">Save order</button></div>

@@ -7,19 +7,21 @@ import { money } from '@/lib/utils';
 import { RemovedNotice } from '@/components/CartLines';
 import { WhatsAppIcon } from '@/components/Icons';
 import { WHATSAPP_URL } from '@/lib/contact';
+import ForeignAddress from './ForeignAddress';
 
-export default function CheckoutForm({ user, payment, cancelled }) {
+export default function CheckoutForm({ user, payment, cancelled, countries = [] }) {
   const { items, subtotal, currency, clear, revalidate } = useCart();
   const abroad = currency === 'USD';
   const router = useRouter();
-  // filled from the profile; the country box is only for orders abroad, so "Pakistan" is not carried into it
+  // filled from the profile; country, state and ZIP are only shown for orders abroad
   const [f, setF] = useState({
-    name: user.name || '', email: user.email || '', phone: user.phone || '', address: user.address || '', city: user.city || '',
-    country: user.country && user.country !== 'Pakistan' ? user.country : '', notes: '',
+    name: user.name || '', email: user.email || '', phone: user.phone || '', address: user.address || '', address2: user.address2 || '', city: user.city || '',
+    state: user.state || '', postalCode: user.postalCode || '', country: user.country || '', notes: '',
   });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  // a state or ZIP belongs to its country, so choosing another country clears them
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'country' && { state: '', postalCode: '' }) });
 
   // back from Stripe without paying: release the held stock
   useEffect(() => {
@@ -109,9 +111,12 @@ export default function CheckoutForm({ user, payment, cancelled }) {
             </div>
             <div><label className="label">Phone *</label><input required className="input" value={f.phone} onChange={set('phone')} /></div>
           </div>
-          <div><label className="label">Address *</label><input required className="input" value={f.address} onChange={set('address')} /></div>
-          <div><label className="label">City *</label><input required className="input" value={f.city} onChange={set('city')} /></div>
-          {abroad && <div><label className="label">Country *</label><input required maxLength={60} autoComplete="country-name" className="input" value={f.country} onChange={set('country')} /></div>}
+          {abroad ? <ForeignAddress f={f} set={set} countries={countries} /> : (
+            <>
+              <div><label className="label">Address *</label><input required className="input" value={f.address} onChange={set('address')} /></div>
+              <div><label className="label">City *</label><input required className="input" value={f.city} onChange={set('city')} /></div>
+            </>
+          )}
           <div><label className="label">Order notes</label><textarea className="input" rows={3} value={f.notes} onChange={set('notes')} /></div>
           <p className="text-xs text-neutral-500">Your phone and delivery address are saved to your profile for next time.</p>
           <p className="rounded-xl bg-brand-soft p-3 text-sm">

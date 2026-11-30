@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
 import { checkCode, needsVerification, sendCode } from '@/lib/verify';
 import { safePath } from '@/lib/redirect';
+import { ADDRESS_LIMITS } from '@/lib/address';
 
 const s = (fd, k) => String(fd.get(k) ?? '');
 const fail = (message) => redirect(`/account?error=${encodeURIComponent(message)}`);
@@ -45,7 +46,7 @@ export async function updateProfile(fd) {
   const name = s(fd, 'name').trim();
   if (!name) fail('Enter your name.');
   // optional details and their longest allowed length
-  const limits = { phone: 30, address: 500, city: 100, country: 60 };
+  const limits = { phone: 30, ...ADDRESS_LIMITS };
   const details = {};
   for (const [field, max] of Object.entries(limits)) {
     const value = s(fd, field).trim();

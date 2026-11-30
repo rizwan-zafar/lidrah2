@@ -139,6 +139,11 @@ Until `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` are all set, no email is sent and
 Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/4_block_customers/migration.sql`. Do this **before** uploading the new code, or sign-in will fail.
 
+## US-style addresses
+
+Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/6_us_address/migration.sql`. Do this **before** pushing the new code, or sign-in will fail.
+
 ## Troubleshooting
 
 | Symptom | Fix |

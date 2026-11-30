@@ -7,8 +7,9 @@ export default function ProfileCard({ user, error, saved }) {
     ['Name', user.name],
     ['Email', user.email],
     ['Phone', user.phone || 'Not added yet'],
-    ['Address', user.address || 'Not added yet'],
+    ['Address', [user.address, user.address2].filter(Boolean).join(', ') || 'Not added yet'],
     ['City', user.city || 'Not added yet'],
+    ['State / ZIP', [user.state, user.postalCode].filter(Boolean).join(' ') || 'Not added'],
     ['Country', user.country || 'Not added yet'],
     ['Member since', user.createdAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })],
   ];
@@ -29,10 +30,13 @@ export default function ProfileCard({ user, error, saved }) {
       <details className="mt-3 border p-4">
         <summary className="cursor-pointer text-sm font-semibold">Edit profile</summary>
         {/* the key refreshes the fields after a save */}
-        <form key={[user.name, user.phone, user.address, user.city, user.country].join('|')} action={updateProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <form key={[user.name, user.phone, user.address, user.address2, user.city, user.state, user.postalCode, user.country].join('|')} action={updateProfile} className="mt-4 grid gap-4 sm:grid-cols-2">
           <div><label className="label" htmlFor="name">Name</label><input id="name" required maxLength={100} name="name" autoComplete="name" defaultValue={user.name} className="input" /></div>
           <div><label className="label" htmlFor="phone">Phone</label><input id="phone" type="tel" maxLength={30} name="phone" autoComplete="tel" defaultValue={user.phone || ''} className="input" /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="address">Address</label><input id="address" maxLength={500} name="address" autoComplete="street-address" defaultValue={user.address || ''} className="input" /></div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="address2">Apartment, suite, unit</label><input id="address2" maxLength={120} name="address2" autoComplete="address-line2" defaultValue={user.address2 || ''} className="input" /></div>
+          <div><label className="label" htmlFor="state">State / Province</label><input id="state" maxLength={60} name="state" autoComplete="address-level1" defaultValue={user.state || ''} className="input" /></div>
+          <div><label className="label" htmlFor="postalCode">ZIP / Postal code</label><input id="postalCode" maxLength={20} name="postalCode" autoComplete="postal-code" defaultValue={user.postalCode || ''} className="input" /></div>
           <div><label className="label" htmlFor="city">City</label><input id="city" maxLength={100} name="city" autoComplete="address-level2" defaultValue={user.city || ''} className="input" /></div>
           <div><label className="label" htmlFor="country">Country</label><input id="country" maxLength={60} name="country" autoComplete="country-name" defaultValue={user.country || ''} className="input" /></div>
           <div className="sm:col-span-2"><button className="btn">Save profile</button></div>

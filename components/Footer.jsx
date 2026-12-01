@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Logo from './Logo';
 import NewsletterForm from './NewsletterForm';
 import { WhatsAppIcon } from './Icons';
+import SocialIcon from './SocialIcons';
+import { getSocialLinks } from '@/lib/social-links';
 import { SITE } from '@/lib/utils';
 import { PHONE, PHONE_DISPLAY, WHATSAPP_URL, EMAIL } from '@/lib/contact';
 
@@ -12,7 +14,8 @@ const col = (title, links) => (
   </div>
 );
 
-export default function Footer() {
+export default async function Footer() {
+  const socials = await getSocialLinks();
   return (
     <footer className="ftr dark-bg">
       <div className="ftr-wrap">
@@ -34,6 +37,16 @@ export default function Footer() {
               <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
               <li>Mon–Sat, 10am–6pm PKT</li>
             </ul>
+            {socials.length > 0 && (
+              <>
+                <h4 className="mt-6">Follow us</h4>
+                <div className="ftr-social">
+                  {socials.map((s) => (
+                    <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${SITE} on ${s.label}`} title={s.label}><SocialIcon id={s.id} /></a>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
         <div className="ftr-bottom">

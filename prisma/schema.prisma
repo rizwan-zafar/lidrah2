@@ -206,6 +206,12 @@ model Testimonial {
   image String?
 }
 
+// shop settings edited from the admin panel, e.g. social.instagram
+model Setting {
+  key   String @id
+  value String @db.Text
+}
+
 model Subscriber {
   id        Int      @id @default(autoincrement())
   email     String   @unique

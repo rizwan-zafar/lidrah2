@@ -9,6 +9,7 @@ const LINKS = [
   ['Dashboard', '/admin'], ['Products', '/admin/products'], ['Categories & Collections', '/admin/categories'],
   ['Orders', '/admin/orders'], ['Customers', '/admin/customers'], ['Banners', '/admin/banners'],
   ['Blog', '/admin/blog'], ['Pages', '/admin/pages'], ['Stores', '/admin/stores'], ['Subscribers', '/admin/subscribers'],
+  ['Social media', '/admin/social'],
 ];
 
 export default async function AdminLayout({ children }) {

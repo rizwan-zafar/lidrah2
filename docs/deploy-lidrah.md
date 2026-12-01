@@ -144,6 +144,11 @@ Once, on an existing live database: back up, then phpMyAdmin > your Lidrah datab
 Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/6_us_address/migration.sql`. Do this **before** pushing the new code, or sign-in will fail.
 
+## Social media links
+
+Once, on an existing live database: phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/7_site_settings/migration.sql`. Then add the links in **Admin > Social media**.
+
 ## Troubleshooting
 
 | Symptom | Fix |

@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FilterIcon, CloseIcon } from './Icons';
 
@@ -15,6 +16,19 @@ export default function CollectionToolbar({ count, facets, priceUnit }) {
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({});
+
+  // while the panel is open: Escape closes it and the page behind stays still
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', esc);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener('keydown', esc);
+    };
+  }, [open]);
 
   const push = (next) => {
     next.delete('show');
@@ -57,10 +71,11 @@ export default function CollectionToolbar({ count, facets, priceUnit }) {
         </div>
       </div>
 
-      {open && (
+      {/* drawn on the page body: the blurred toolbar would otherwise trap the panel inside its own thin strip */}
+      {open && createPortal(
         <div className="overlay">
           <div className="scrim" onClick={() => setOpen(false)} />
-          <div className="sheet">
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Filters">
             <div className="sheet-head">
               Filters
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close filters"><CloseIcon /></button>
@@ -92,7 +107,8 @@ export default function CollectionToolbar({ count, facets, priceUnit }) {
               <button className="btn flex-1" onClick={() => apply(draft)}>Apply filters</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

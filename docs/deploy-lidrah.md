@@ -149,6 +149,11 @@ Once, on an existing live database: back up, then phpMyAdmin > your Lidrah datab
 Once, on an existing live database: phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/7_site_settings/migration.sql`. Then add the links in **Admin > Social media**.
 
+## Hand Made tick box
+
+Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/8_handmade_tick/migration.sql`. Do this **before** pushing the new code, or product pages will fail.
+
 ## Troubleshooting
 
 | Symptom | Fix |

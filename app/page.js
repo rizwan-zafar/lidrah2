@@ -103,6 +103,9 @@ export default async function Home() {
                 );
               })}
             </div>
+            <div className="mt-8 text-center">
+              <Link href="/collections/all" className="pill pill-blue">See all products →</Link>
+            </div>
           </div>
         </section>
       )}

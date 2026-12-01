@@ -5,6 +5,7 @@ import { deleteProduct, fillUsdPrices } from '../actions';
 import { marketLabel } from '@/lib/availability';
 import AdminFilters from '@/components/AdminFilters';
 import { matches, readParams } from '@/lib/filters';
+import { isHandmade } from '@/lib/handmade';
 import Pagination from '@/components/Pagination';
 import { pageOf } from '@/lib/pagination';
 
@@ -31,6 +32,7 @@ export default async function AdminProducts(props) {
     (!sp.category || (sp.category === 'none' ? !p.categoryId : String(p.categoryId) === sp.category)) &&
     (!sp.collection || p.collections.some((c) => String(c.id) === sp.collection)) &&
     (!sp.gender || p.gender === sp.gender) &&
+    (!sp.handmade || isHandmade(p) === (sp.handmade === 'yes')) &&
     (!sp.status || p.isActive === (sp.status === 'active')) &&
     (sp.market !== 'pk' || p.inPakistan) &&
     (sp.market !== 'world' || p.isWorldwide) &&
@@ -64,6 +66,7 @@ export default async function AdminProducts(props) {
           { name: 'category', label: 'All categories', options: [...categories.map((c) => [String(c.id), c.name]), ['none', 'No category']] },
           { name: 'collection', label: 'All collections', options: collections.map((c) => [String(c.id), c.name]) },
           { name: 'gender', label: 'All genders', options: [['MEN', 'Men'], ['WOMEN', 'Women'], ['KIDS', 'Kids'], ['UNISEX', 'Unisex']] },
+          { name: 'handmade', label: 'Hand Made or not', options: [['yes', 'Hand Made only'], ['no', 'Not Hand Made']] },
           { name: 'status', label: 'Any status', options: [['active', 'Active'], ['hidden', 'Hidden']] },
           { name: 'stock', label: 'Any stock', options: [['in', 'In stock'], ['low', `Low stock (1–${LOW_STOCK})`], ['out', 'Out of stock']] },
           { name: 'market', label: 'Any market', options: [['pk', 'Pakistan'], ['world', 'Worldwide'], ['unpriced', 'Missing US$ price']] },
@@ -77,7 +80,7 @@ export default async function AdminProducts(props) {
             {list.rows.map((p) => (
               <tr key={p.id} className="border-b">
                 <td className="aimg py-2"><img src={imgs(p)[0]} alt="" className="h-10 w-10 object-cover" /></td>
-                <td className="atitle"><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div></td>
+                <td className="atitle"><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div>{isHandmade(p) && <div className="text-xs font-semibold text-brand-accent">✦ Hand Made</div>}</td>
                 <td data-label="Colours">
                   <Link href={`/admin/products/${p.id}#colours`} className="whitespace-nowrap text-brand-accent underline">
                     {products.filter((x) => x.name === p.name && x.gender === p.gender).length} · Add / edit

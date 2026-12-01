@@ -91,6 +91,8 @@ model Product {
   isFeatured           Boolean      @default(false)
   isBestSeller         Boolean      @default(false)
   isNew                Boolean      @default(false)
+  // shown with the Hand Made badge and page, whatever its category
+  isHandmade           Boolean      @default(false)
   isActive             Boolean      @default(true)
   inPakistan           Boolean      @default(true)
   isWorldwide          Boolean      @default(true)

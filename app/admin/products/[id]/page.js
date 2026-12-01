@@ -59,6 +59,10 @@ export default async function ProductPage(props) {
             ))}
           </div>
         </div>
+        <label className="flex items-start gap-3 rounded-2xl border border-brand-sand bg-brand-soft p-4 text-sm">
+          <input type="checkbox" name="isHandmade" defaultChecked={p?.isHandmade} className="mt-1" />
+          <span><b>✦ Hand Made</b><span className="block text-neutral-600">Adds the Hand Made badge and lists it on the Hand Made page. It also stays in the category chosen above.</span></span>
+        </label>
         <div className="flex flex-wrap gap-6 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" name="isActive" defaultChecked={p ? p.isActive : true} /> Active</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="isNew" defaultChecked={p?.isNew} /> New arrival</label>
@@ -67,7 +71,7 @@ export default async function ProductPage(props) {
         </div>
         {isNew && <ColourRows />}
         {colours.length > 1 && (
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="applyToColours" /> Also apply prices, availability, description, category and collections to all {colours.length} colours</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="applyToColours" /> Also apply prices, availability, description, category, collections and Hand Made to all {colours.length} colours</label>
         )}
       </ProductForm>
     </div>

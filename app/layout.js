@@ -13,9 +13,10 @@ import PageLoader from '@/components/PageLoader';
 import { getUser } from '@/lib/auth';
 import { getCountry, getHiddenCategories } from '@/lib/country';
 import { filterNav } from '@/lib/nav';
-import { categoryWhere, currencyFor, isHome } from '@/lib/availability';
+import { readMenu } from '@/lib/menu-store';
+import { availableProducts, currencyFor, isHome } from '@/lib/availability';
 import { prisma } from '@/lib/prisma';
-import { HANDMADE_SLUG } from '@/lib/handmade';
+import { handmadeWhere } from '@/lib/handmade';
 
 // loaded with <link> because the bundler drops remote @import rules from stylesheets
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap';
@@ -32,7 +33,9 @@ export default async function RootLayout({ children }) {
   const user = await getUser();
   const country = await getCountry();
   const hidden = await getHiddenCategories(country);
-  const handmade = !!(await prisma.category.findFirst({ where: { slug: HANDMADE_SLUG, ...categoryWhere(country) }, select: { id: true } }));
+  const { menu } = await readMenu();
+  // the Hand Made button appears once this visitor can buy at least one hand made product
+  const handmade = !!(await prisma.product.findFirst({ where: availableProducts(country, handmadeWhere), select: { id: true } }));
   return (
     <html lang="en">
       <head>
@@ -46,7 +49,7 @@ export default async function RootLayout({ children }) {
           <StoreOnly>
             <div className="announce">Free delivery on all orders</div>
             <Suspense>
-              <Header user={user ? { name: user.name } : null} nav={filterNav(hidden)} hidden={hidden} handmade={handmade} />
+              <Header user={user ? { name: user.name } : null} nav={filterNav(menu, hidden)} hidden={hidden} handmade={handmade} />
             </Suspense>
           </StoreOnly>
           <main className="min-h-[60vh]">{children}</main>

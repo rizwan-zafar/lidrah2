@@ -107,6 +107,7 @@
 .menu-sec { border-bottom: 1px solid var(--line); }
 .menu-sec summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
 .menu-sec summary::after { content: '+'; color: var(--accent); }
+.menu-plain { display: block; border-bottom: 1px solid var(--line); padding: 14px 0; font-size: 13px; font-weight: 600; text-transform: uppercase; }
 .menu-sec[open] summary::after { content: '−'; }
 
 /* ---------- hero ---------- */

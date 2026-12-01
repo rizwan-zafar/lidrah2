@@ -7,7 +7,7 @@ import { getCountry, getHiddenCategories } from '@/lib/country';
 import { availableProducts, isAllowed, localize } from '@/lib/availability';
 import { GENDER_LABEL, buildFacets, filterProducts, priceUnit, sortOrder } from '@/lib/listing';
 import { readParams } from '@/lib/filters';
-import { HANDMADE_SLUG, HANDMADE_TEXT } from '@/lib/handmade';
+import { HANDMADE_LABEL, HANDMADE_SLUG, HANDMADE_TEXT, handmadeWhere } from '@/lib/handmade';
 import { discountPct } from '@/lib/utils';
 import ProductCard from '@/components/ProductCard';
 import CollectionToolbar from '@/components/CollectionToolbar';
@@ -31,6 +31,8 @@ export async function generateMetadata(props) {
 }
 
 async function resolve(slug, country) {
+  // gathers hand made products from every category
+  if (slug === HANDMADE_SLUG) return { title: HANDMADE_LABEL, description: HANDMADE_TEXT, where: handmadeWhere };
   if (SPECIAL[slug]) return { title: SPECIAL[slug][0], where: SPECIAL[slug][1] };
   const title = slug[0].toUpperCase() + slug.slice(1);
   if (GENDERS[slug]) return { title, where: { gender: { in: [GENDERS[slug], 'UNISEX'] } } };
@@ -45,7 +47,7 @@ async function resolve(slug, country) {
   ]);
   if (cat) {
     if (!isAllowed(cat, country)) notFound();
-    return { title: cat.name, description: slug === HANDMADE_SLUG ? HANDMADE_TEXT : undefined, where: { categoryId: cat.id } };
+    return { title: cat.name, where: { categoryId: cat.id } };
   }
   if (col) return { title: col.name, description: col.description, where: { collections: { some: { id: col.id } } } };
   notFound();

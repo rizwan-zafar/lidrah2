@@ -7,7 +7,7 @@ export const metadata = { title: 'Admin' };
 
 const LINKS = [
   ['Dashboard', '/admin'], ['Products', '/admin/products'], ['Categories & Collections', '/admin/categories'],
-  ['Orders', '/admin/orders'], ['Customers', '/admin/customers'], ['Banners', '/admin/banners'],
+  ['Orders', '/admin/orders'], ['Customers', '/admin/customers'], ['Menu', '/admin/menu'], ['Banners', '/admin/banners'],
   ['Blog', '/admin/blog'], ['Pages', '/admin/pages'], ['Stores', '/admin/stores'], ['Subscribers', '/admin/subscribers'],
   ['Social media', '/admin/social'],
 ];

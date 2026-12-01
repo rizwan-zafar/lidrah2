@@ -106,6 +106,7 @@ export async function saveProduct(fd) {
     isFeatured: fd.get('isFeatured') === 'on',
     isBestSeller: fd.get('isBestSeller') === 'on',
     isNew: fd.get('isNew') === 'on',
+    isHandmade: fd.get('isHandmade') === 'on',
     isActive: fd.get('isActive') === 'on',
     categoryId: n(fd, 'categoryId'),
     ...markets(fd),
@@ -129,7 +130,7 @@ export async function saveProduct(fd) {
         data: {
           name: data.name,
           gender: data.gender,
-          ...(shareAll && { description: data.description, price: data.price, comparePrice: data.comparePrice, priceUsdCents: data.priceUsdCents, comparePriceUsdCents: data.comparePriceUsdCents, inPakistan: data.inPakistan, isWorldwide: data.isWorldwide, categoryId: data.categoryId, collections: { set: colIds } }),
+          ...(shareAll && { isHandmade: data.isHandmade, description: data.description, price: data.price, comparePrice: data.comparePrice, priceUsdCents: data.priceUsdCents, comparePriceUsdCents: data.comparePriceUsdCents, inPakistan: data.inPakistan, isWorldwide: data.isWorldwide, categoryId: data.categoryId, collections: { set: colIds } }),
         },
       });
     }
@@ -198,6 +199,7 @@ export async function addColour(fd) {
       inPakistan: base.inPakistan,
       isWorldwide: base.isWorldwide,
       isNew: base.isNew,
+      isHandmade: base.isHandmade,
       collections: { connect: base.collections.map((c) => ({ id: c.id })) },
       variants: { create: parseSizes(s(fd, 'sizes')) },
     },

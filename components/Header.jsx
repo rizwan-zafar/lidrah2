@@ -33,6 +33,7 @@ export default function Header({ user, nav: items, hidden, handmade }) {
       const width = document.documentElement.clientWidth;
       nav.current?.querySelectorAll('.nav-item').forEach((item) => {
         const panel = item.querySelector('.panel');
+        if (!panel) return; // a plain link has no dropdown
         const box = item.getBoundingClientRect();
         const left = box.left + box.width / 2 - panel.offsetWidth / 2;
         const clamped = Math.max(16, Math.min(left, width - 16 - panel.offsetWidth));
@@ -76,26 +77,26 @@ export default function Header({ user, nav: items, hidden, handmade }) {
                 <span aria-hidden="true">✦</span> {HANDMADE_LABEL}
               </Link>
             )}
-            {items.map((item) => (
+            {items.map((item, i) => (
               <div
-                key={item.label}
+                key={`${item.label}-${i}`}
                 className={`nav-item ${shut === item.label ? 'shut' : ''}`}
                 onClick={choose(item.label)}
                 onMouseLeave={() => setShut('')}
                 onKeyDown={(e) => e.key === 'Tab' && setShut('')}
               >
                 <Link href={item.href} className={`nav-link ${item.sale ? 'sale' : ''}`}>
-                  {item.label} <ChevronIcon size={12} />
+                  {item.label} {item.groups.length > 0 && <ChevronIcon size={12} />}
                 </Link>
-                <div className="panel">
+                {item.groups.length > 0 && <div className="panel">
                   {item.groups.map((g) => (
-                    <div key={g.title} className="panel-group">
+                    <div key={`${g.title}-${g.href}`} className="panel-group">
                       <h4><Link href={g.href}>{g.title}</Link></h4>
                       <Link href={g.href} className="all">Shop all {g.title.replace(/^(Shop|For) /i, '').toLowerCase()}</Link>
-                      {g.links.map(([label, href]) => <Link key={label} href={href}>{label}</Link>)}
+                      {g.links.map(([label, href], j) => <Link key={`${label}-${j}`} href={href}>{label}</Link>)}
                     </div>
                   ))}
-                </div>
+                </div>}
               </div>
             ))}
           </nav>
@@ -133,8 +134,10 @@ export default function Header({ user, nav: items, hidden, handmade }) {
                   <small>Our signature collection →</small>
                 </Link>
               )}
-              {items.map((item) => (
-                <details key={item.label} className="menu-sec">
+              {items.map((item, i) => (item.groups.length === 0 ? (
+                <Link key={`${item.label}-${i}`} href={item.href} className="menu-plain">{item.label}</Link>
+              ) : (
+                <details key={`${item.label}-${i}`} className="menu-sec">
                   <summary>{item.label}</summary>
                   <div className="pb-4">
                     <Link href={item.href} className="block py-1.5 text-sm font-semibold text-brand-accent">Shop all {item.label.toLowerCase()}</Link>
@@ -146,7 +149,7 @@ export default function Header({ user, nav: items, hidden, handmade }) {
                     ))}
                   </div>
                 </details>
-              ))}
+              )))}
               <div className="mt-4 space-y-3 text-sm font-medium">
                 <Link href={account} className="block">{user ? 'My account' : 'Login / Register'}</Link>
                 <Link href="/stores" className="block">Store locator</Link>

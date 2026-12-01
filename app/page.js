@@ -2,9 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import HeroSlider from '@/components/HeroSlider';
 import QuickAdd from '@/components/QuickAdd';
-import HandmadeSection from '@/components/HandmadeSection';
-import { HANDMADE_SLUG } from '@/lib/handmade';
-import { withColours } from '@/lib/catalog';
+import { HANDMADE_LABEL, isHandmade } from '@/lib/handmade';
 import { CashIcon, TruckIcon, SwapIcon, ShieldIcon } from '@/components/Icons';
 import { money, imgs } from '@/lib/utils';
 import { getCountry, getHiddenCategories, filterByLink } from '@/lib/country';
@@ -46,11 +44,6 @@ export default async function Home() {
     prisma.product.count({ where: availableProducts(country) }),
   ]);
   const banners = await filterByLink(allBanners, country);
-  const handmade = await prisma.category.findFirst({ where: { slug: HANDMADE_SLUG, ...categoryWhere(country) } });
-  const handmadeRows = handmade
-    ? await prisma.product.findMany({ where: availableProducts(country, { categoryId: handmade.id }), include: { variants: true, category: true }, orderBy: { id: 'desc' }, take: 4 })
-    : [];
-  const handmadeProducts = await withColours(handmadeRows.map((p) => localize(p, country)), country);
   const showSliders = !hidden.includes('sliders');
   const tiles = xceed ? [...categories, xceed] : categories;
 
@@ -67,8 +60,6 @@ export default async function Home() {
       </div>
 
       <HeroSlider slides={banners.map((b, i) => ({ ...b, art: HERO_ART[i % HERO_ART.length] }))} />
-
-      {handmade && <HandmadeSection category={handmade} products={handmadeProducts} />}
 
       <section className="sec">
         <div className="wrap">
@@ -100,6 +91,7 @@ export default async function Home() {
                     <Link href={`/products/${p.slug}`} className="hcard-media zoom">
                       <img src={image} alt={p.name} />
                       <span className="badge">BEST SELLER</span>
+                      {isHandmade(p) && <span className="badge-handmade">✦ {HANDMADE_LABEL}</span>}
                     </Link>
                     <div className="hcard-body">
                       <p className="ptype">{p.category?.name}</p>

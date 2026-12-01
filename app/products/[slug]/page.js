@@ -34,6 +34,7 @@ export default async function ProductPage(props) {
   const [relatedRows, reviews] = await Promise.all([
     prisma.product.findMany({
       where: availableProducts(country, { gender: p.gender, name: { not: p.name } }),
+      include: { category: true },
       orderBy: [{ isBestSeller: 'desc' }, { id: 'asc' }],
       take: 8,
     }),
@@ -128,7 +129,10 @@ export default async function ProductPage(props) {
           <div className="mt-5 flex gap-3 overflow-x-auto pb-3">
             {related.map((r) => (
               <Link key={r.id} href={`/products/${r.slug}`} className="zoom w-[47%] flex-none md:w-[23%]">
-                <span className="block aspect-square overflow-hidden rounded-xl bg-brand-soft"><img src={imgs(r)[0]} alt={r.name} className="h-full w-full object-cover" loading="lazy" /></span>
+                <span className="relative block aspect-square overflow-hidden rounded-xl bg-brand-soft">
+                  <img src={imgs(r)[0]} alt={r.name} className="h-full w-full object-cover" loading="lazy" />
+                  {isHandmade(r) && <span className="badge-handmade">✦ {HANDMADE_LABEL}</span>}
+                </span>
                 <span className="mt-2 block text-[13px] font-semibold">{r.name}</span>
                 <span className="block text-[13px]">{money(r.price, r.currency)}</span>
               </Link>

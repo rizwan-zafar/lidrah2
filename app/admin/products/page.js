@@ -76,17 +76,13 @@ export default async function AdminProducts(props) {
       />
       <div className="mt-6 overflow-x-auto">
         <table className="atable w-full text-left text-sm">
-          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2"></th><th>Name</th><th>Colours</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th></th></tr></thead>
+          <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2"></th><th>Name</th><th>Colours</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th className="text-right">Actions</th></tr></thead>
           <tbody>
             {list.rows.map((p) => (
               <tr key={p.id} className="border-b">
                 <td className="aimg py-2"><img src={imgs(p)[0]} alt="" className="h-10 w-10 object-cover" /></td>
                 <td className="atitle"><Link className="underline" href={`/admin/products/${p.id}`}>{p.name}</Link><div className="text-xs text-neutral-400">{p.color ? `${p.color} · ` : ''}{p.sku}</div>{isHandmade(p) && <div className="text-xs font-semibold text-brand-accent">✦ Hand Made</div>}</td>
-                <td data-label="Colours">
-                  <Link href={`/admin/products/${p.id}#colours`} className="whitespace-nowrap text-brand-accent underline">
-                    {products.filter((x) => x.name === p.name && x.gender === p.gender).length} · Add / edit
-                  </Link>
-                </td>
+                <td data-label="Colours">{products.filter((x) => x.name === p.name && x.gender === p.gender).length}</td>
                 <td data-label="Category">{p.category?.name || '—'}</td>
                 <td data-label="Price" className="whitespace-nowrap">
                   <div>
@@ -103,7 +99,10 @@ export default async function AdminProducts(props) {
                   </div>
                 </td>
                 <td className="aactions">
-                  <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><ConfirmButton message={`Delete ${p.name}${p.color ? ` (${p.color})` : ''} for good? This cannot be undone.`}>Delete</ConfirmButton></form>
+                  <div className="flex items-center justify-end gap-4 whitespace-nowrap">
+                    <Link href={`/admin/products/${p.id}#colours`} className="text-brand-accent underline">Add / edit</Link>
+                    <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><ConfirmButton message={`Delete ${p.name}${p.color ? ` (${p.color})` : ''} for good? This cannot be undone.`}>Delete</ConfirmButton></form>
+                  </div>
                 </td>
               </tr>
             ))}

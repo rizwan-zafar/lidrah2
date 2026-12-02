@@ -3,6 +3,9 @@ import { prisma } from '@/lib/prisma';
 import ColourPanel from './ColourPanel';
 import ColourRows from './ColourRows';
 import ProductForm from './ProductForm';
+import PhotoGuide from './PhotoGuide';
+import PhotoPicker from './PhotoPicker';
+import { imgs } from '@/lib/utils';
 import { ProductMarkets } from '@/components/MarketFields';
 import { marketLabel } from '@/lib/availability';
 
@@ -48,8 +51,9 @@ export default async function ProductPage(props) {
         </div>
         <ProductMarkets product={p} />
         <div><label className="label">Description</label><textarea name="description" rows={4} defaultValue={p?.description || ''} className="input" /></div>
+        <PhotoGuide />
         <div><label className="label">Image URLs (one per line)</label><textarea name="images" rows={3} defaultValue={p?.images || ''} className="input" /></div>
-        <div><label className="label">…or upload images</label><input type="file" name="files" multiple accept="image/*" /></div>
+        <div><label className="label">…or upload images (square, 1600 × 1600 px)</label><PhotoPicker existing={p ? imgs(p).filter((u) => u !== '/placeholder.svg') : []} /></div>
         <div><label className="label">Sizes & stock (one per line, size:stock)</label><textarea name="sizes" rows={5} defaultValue={sizes} placeholder={'40:10\n41:10\n42:5'} className="input font-mono" /></div>
         <div>
           <label className="label">Collections</label>

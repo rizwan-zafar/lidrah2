@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { imgs } from '@/lib/utils';
 import { addColour } from '../../actions';
+import PhotoPicker from './PhotoPicker';
 
 // All colours of one product, plus a form to add another
 export default function ColourPanel({ product, colours }) {
@@ -33,7 +34,7 @@ export default function ColourPanel({ product, colours }) {
             <div><label className="label" htmlFor="new-colour">Colour name</label><input required id="new-colour" name="color" placeholder="e.g. Black" className="input" /></div>
             <div><label className="label" htmlFor="new-sku">SKU (optional)</label><input id="new-sku" name="sku" placeholder="Created automatically" className="input" /></div>
           </div>
-          <div><label className="label" htmlFor="new-files">Upload photos of this colour</label><input id="new-files" type="file" name="files" multiple accept="image/*" /></div>
+          <div><label className="label" htmlFor="new-files">Upload photos of this colour (square, 1600 × 1600 px)</label><PhotoPicker /></div>
           <div><label className="label" htmlFor="new-images">…or image URLs (one per line)</label><textarea id="new-images" name="images" rows={2} className="input" /></div>
           <div><label className="label" htmlFor="new-sizes">Sizes & stock (size:stock)</label><textarea id="new-sizes" name="sizes" rows={6} defaultValue={emptyStock} placeholder={'40:10\n41:10'} className="input font-mono" /></div>
           <p className="text-xs text-neutral-500">Name, price, description, category and collections are copied from “{product.color || product.name}”.</p>

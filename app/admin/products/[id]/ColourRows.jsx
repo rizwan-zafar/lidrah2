@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import PhotoPicker from './PhotoPicker';
 
 // Extra colours entered while creating a product. Each row becomes its own colour.
 export default function ColourRows() {
@@ -29,7 +30,7 @@ export default function ColourRows() {
             <div><label className="label" htmlFor={`color_${row.key}`}>Colour name</label><input required id={`color_${row.key}`} name={`color_${row.key}`} placeholder="e.g. Black" className="input" /></div>
             <div><label className="label" htmlFor={`sku_${row.key}`}>SKU (optional)</label><input id={`sku_${row.key}`} name={`sku_${row.key}`} placeholder="Created automatically" className="input" /></div>
           </div>
-          <div><label className="label" htmlFor={`files_${row.key}`}>Upload photos of this colour</label><input id={`files_${row.key}`} type="file" name={`files_${row.key}`} multiple accept="image/*" /></div>
+          <div><label className="label" htmlFor={`files_${row.key}`}>Upload photos of this colour (square, 1600 × 1600 px)</label><PhotoPicker name={`files_${row.key}`} /></div>
           <div><label className="label" htmlFor={`images_${row.key}`}>…or image URLs (one per line)</label><textarea id={`images_${row.key}`} name={`images_${row.key}`} rows={2} className="input" /></div>
           <div><label className="label" htmlFor={`sizes_${row.key}`}>Sizes & stock (size:stock)</label><textarea id={`sizes_${row.key}`} name={`sizes_${row.key}`} rows={4} defaultValue={row.sizes} placeholder={'40:10\n41:10'} className="input font-mono" /></div>
         </div>

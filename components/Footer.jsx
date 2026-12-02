@@ -27,7 +27,7 @@ export default async function Footer() {
             <p className="mt-1 text-[11px] text-white/75">New drops, restocks and offers. No spam.</p>
             <NewsletterForm />
           </div>
-          {col('Information', [['About ' + SITE, '/pages/about-lidrah'], ['Payment Options', '/pages/payment-options'], ['Blogs', '/blogs'], ['Happy Customers', '/happy-customers'], ['Store Locator', '/stores']])}
+          {col('Information', [['About ' + SITE, '/pages/about-lidrah'], ['Payment Options', '/pages/payment-options'], ['Blogs', '/blogs'], ['Store Locator', '/stores']])}
           {col('Help', [['Return & Exchange', '/pages/return-exchange'], ['Shoe Size Guide', '/pages/shoe-size-guide'], ['Shipping Policy', '/pages/shipping-policy'], ['Claim Policy', '/pages/claim-policy'], ['Cancellation Policy', '/pages/cancellation-policy'], ['Privacy Policy', '/pages/privacy-policy'], ['FAQs', '/pages/faqs']])}
           <div className="ftr-contact">
             <h4>Get in touch</h4>

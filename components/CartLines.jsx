@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { sizeLabel } from '@/lib/sizes';
 import { useCart } from './CartProvider';
 import { BagIcon } from './Icons';
 import { money } from '@/lib/utils';
@@ -37,7 +38,7 @@ export function CartLines({ onNavigate }) {
           <img src={it.image} alt={it.name} className="h-20 w-20 rounded-xl bg-brand-soft object-cover" />
           <div className="min-w-0 flex-1 text-sm">
             <Link href={`/products/${it.slug}`} onClick={onNavigate} className="font-semibold">{it.name}</Link>
-            <p className="text-xs text-brand/55">{it.color && `${it.color} · `}Size {it.size}</p>
+            <p className="text-xs text-brand/55">{it.color && `${it.color} · `}Size {sizeLabel(it.size)}</p>
             <div className="mt-2 flex items-center gap-3">
               <div className="flex items-center rounded-full border">
                 <button className="px-3 py-0.5" onClick={() => setQty(it.productId, it.size, it.qty - 1)} aria-label="Decrease quantity">−</button>

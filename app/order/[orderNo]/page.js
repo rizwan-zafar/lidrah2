@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getUser } from '@/lib/auth';
 import { money } from '@/lib/utils';
+import { sizeLabel } from '@/lib/sizes';
 import { stripeEnabled, syncOrder } from '@/lib/payments';
 import { addressLines } from '@/lib/address';
 import ClearPaidCart from './ClearPaidCart';
@@ -54,7 +55,7 @@ export default async function OrderPage(props) {
       {waiting && session?.status === 'open' && session.url && <a href={session.url} className="btn mt-5">Complete payment</a>}
       <div className="mt-8 space-y-2 border p-6 text-sm">
         {o.items.map((i) => (
-          <div key={i.id} className="flex justify-between"><span>{i.name} ({i.size}) × {i.qty}</span><span>{money(i.price * i.qty, o.currency)}</span></div>
+          <div key={i.id} className="flex justify-between"><span>{i.name} ({sizeLabel(i.size)}) × {i.qty}</span><span>{money(i.price * i.qty, o.currency)}</span></div>
         ))}
         <hr />
         <div className="flex justify-between"><span>Delivery</span><span>{o.shipping ? money(o.shipping, o.currency) : 'Free'}</span></div>

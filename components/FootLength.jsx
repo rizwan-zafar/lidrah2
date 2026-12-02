@@ -1,14 +1,18 @@
-// The foot length that fits the chosen size, so nobody has to guess what the number means.
-// compact: two short lines for the narrow product card.
+// What the chosen size means: the same size in the other systems and the foot length that fits it.
+// compact: short lines for the narrow product card.
 import { footLengths } from '@/lib/sizes';
 
+const B = ({ children }) => <b className="font-semibold text-brand">{children}</b>;
+
 export default function FootLength({ gender, size, compact = false }) {
-  return footLengths(gender, size).map(({ label, cm, inch }) => (
+  return footLengths(gender, size).map(({ label, us, uk, eu, cm, inch }) => (
     <span key={label || 'fit'} className="block">
-      Size {size}{label && ` (${label})`} fits foot length{compact ? <br /> : ': '}
-      <b className="font-semibold text-brand">{cm} cm</b>
+      <B>US {us}</B> = UK {uk} = Euro {eu}{label && ` (${label})`}
+      {compact ? <br /> : ' · '}
+      fits foot length{compact ? <br /> : ': '}
+      <B>{cm} cm</B>
       {compact ? <br /> : ' / '}
-      <b className="font-semibold text-brand">{inch} inches</b>
+      <B>{inch} inches</B>
     </span>
   ));
 }

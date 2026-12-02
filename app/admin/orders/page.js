@@ -6,6 +6,7 @@ import { pageInfo } from '@/lib/pagination';
 import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
 import ConfirmButton from '@/components/ConfirmButton';
+import StatusBadge from '@/components/StatusBadge';
 import { deleteOrder } from '../manage';
 
 const STATUSES = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -63,7 +64,7 @@ export default async function AdminOrders(props) {
               <tr key={o.id} className="border-b">
                 <td className="atitle py-2"><Link className="underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link></td>
                 <td data-label="Date">{o.createdAt.toLocaleDateString('en-GB')}</td><td data-label="Customer">{o.name}</td><td data-label="City">{o.city}, {o.country}</td>
-                <td data-label="Items">{o.items.reduce((s, i) => s + i.qty, 0)}</td><td data-label="Payment">{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td data-label="Status">{o.status}</td><td data-label="Total" className="text-right">{money(o.total, o.currency)}</td>
+                <td data-label="Items">{o.items.reduce((s, i) => s + i.qty, 0)}</td><td data-label="Payment">{o.paymentMethod === 'STRIPE' ? (o.paymentStatus === 'PAID' ? 'Card: paid' : 'Card: not paid') : 'COD'}</td><td data-label="Status"><StatusBadge status={o.status} /></td><td data-label="Total" className="text-right">{money(o.total, o.currency)}</td>
                 <td className="aactions">
                   <div className="flex justify-end gap-3">
                     <Link href={`/admin/orders/${o.id}#edit`} className="text-brand-accent underline">Edit</Link>

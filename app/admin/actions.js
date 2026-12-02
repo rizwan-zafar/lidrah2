@@ -223,6 +223,19 @@ export async function fillUsdPrices(fd) {
   done(await backTo('/admin/products'));
 }
 
+// Deletes one colour from the product page, then stays with the same product if it has other colours.
+export async function deleteColour(fd) {
+  await requireAdmin();
+  const target = await prisma.product.findUnique({ where: { id: n(fd, 'id') } });
+  if (!target) redirect('/admin/products');
+  await prisma.product.delete({ where: { id: target.id } });
+  // colours are the products sharing a name and gender
+  const where = { name: target.name, gender: target.gender };
+  const open = n(fd, 'openId');
+  const stay = (await prisma.product.findFirst({ where: { ...where, id: open ?? 0 } })) || (await prisma.product.findFirst({ where, orderBy: { id: 'asc' } }));
+  done(stay ? `/admin/products/${stay.id}?saved=colour-deleted` : '/admin/products');
+}
+
 export async function deleteProduct(fd) {
   await requireAdmin();
   await prisma.product.delete({ where: { id: n(fd, 'id') } });
@@ -236,6 +249,8 @@ export async function saveCategory(fd) {
   if (!name) return;
   const data = { name, slug: slugify(name), image: s(fd, 'image') || null, sortOrder: n(fd, 'sortOrder') ?? 0, ...markets(fd) };
   if (!data.inPakistan && !data.isWorldwide) redirect(`/admin/categories?error=${encodeURIComponent(`Tick Pakistan, Worldwide, or both for “${name}”.`)}`);
+  const [uploaded] = await saveUploads(fd);
+  if (uploaded) data.image = uploaded;
   const id = n(fd, 'id');
   if (id) await prisma.category.update({ where: { id }, data });
   else await prisma.category.create({ data });
@@ -251,6 +266,8 @@ export async function saveCollection(fd) {
   const name = s(fd, 'name');
   if (!name) return;
   const data = { name, slug: slugify(name), description: s(fd, 'description') || null, image: s(fd, 'image') || null };
+  const [uploaded] = await saveUploads(fd);
+  if (uploaded) data.image = uploaded;
   const id = n(fd, 'id');
   if (id) await prisma.collection.update({ where: { id }, data });
   else await prisma.collection.create({ data });

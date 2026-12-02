@@ -4,7 +4,7 @@ import { useCart } from '@/components/CartProvider';
 import { HeartIcon } from '@/components/Icons';
 import { money } from '@/lib/utils';
 import SizeChartButton from '@/components/SizeChartButton';
-import { chartsFor, footLengths } from '@/lib/sizes';
+import { chartsFor, footLengths, sizeLabel, variantSystem } from '@/lib/sizes';
 import FootLength from '@/components/FootLength';
 
 const WISHLIST = 'lidrah_wishlist';
@@ -21,6 +21,7 @@ export default function AddToCart({ product, variants, image, gender }) {
   const [err, setErr] = useState(false);
   const [saved, setSaved] = useState(false);
   const stock = variants.find((v) => v.size === size)?.stock;
+  const system = variantSystem(variants); // 'US', 'EU' or ''
   const soldOut = variants.every((v) => v.stock <= 0);
 
   useEffect(() => setSaved(readSaved().includes(product.id)), [product.id]);
@@ -46,8 +47,8 @@ export default function AddToCart({ product, variants, image, gender }) {
     <>
       <div className="opt" id="sizes">
         <div className="opt-label">
-          <span>Select size</span>
-          {charts.length > 0 && <SizeChartButton charts={charts} productName={product.name} />}
+          <span>Select size{system && ` (${system === 'EU' ? 'Euro' : 'US'} sizes)`}</span>
+          {charts.length > 0 && <SizeChartButton charts={charts} productName={product.name} system={system || 'US'} />}
         </div>
         <div className={`sizes ${err ? 'shake' : ''}`}>
           {variants.map((v) => (
@@ -61,7 +62,7 @@ export default function AddToCart({ product, variants, image, gender }) {
             <>
               {footLengths(gender, size).length > 0
                 ? <span className="block text-[13px] text-brand/70"><FootLength gender={gender} size={size} /></span>
-                : <span className="text-brand/55">True to size: take your usual size.</span>}
+                : <span className="text-brand/55">{system && charts.length > 0 ? `These are ${system === 'EU' ? 'Euro' : 'US'} sizes. Pick one to compare it.` : 'True to size: take your usual size.'}</span>}
               {stock > 0 && stock <= 3 && <span className="block font-medium text-orange-700">Only {stock} left</span>}
             </>
           )}
@@ -76,7 +77,7 @@ export default function AddToCart({ product, variants, image, gender }) {
       <div className="mcta">
         <div className="min-w-0 flex-1">
           <p className="font-bold">{money(product.price, product.currency)}</p>
-          <p className="text-[11px] text-brand/55">{size ? `Size ${size}` : 'Select a size'}</p>
+          <p className="text-[11px] text-brand/55">{size ? `Size ${sizeLabel(size)}` : 'Select a size'}</p>
         </div>
         <button className="btn !py-3" onClick={submit} disabled={soldOut}>{soldOut ? 'Sold out' : 'Add to cart'}</button>
       </div>

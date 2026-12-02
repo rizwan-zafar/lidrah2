@@ -4,6 +4,7 @@ import { money, imgs } from '@/lib/utils';
 import { deleteProduct, fillUsdPrices } from '../actions';
 import { marketLabel } from '@/lib/availability';
 import AdminFilters from '@/components/AdminFilters';
+import ConfirmButton from '@/components/ConfirmButton';
 import { matches, readParams } from '@/lib/filters';
 import { isHandmade } from '@/lib/handmade';
 import Pagination from '@/components/Pagination';
@@ -102,7 +103,7 @@ export default async function AdminProducts(props) {
                   </div>
                 </td>
                 <td className="aactions">
-                  <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><button className="text-red-600 underline">Delete</button></form>
+                  <form action={deleteProduct}><input type="hidden" name="id" value={p.id} /><ConfirmButton message={`Delete ${p.name}${p.color ? ` (${p.color})` : ''} for good? This cannot be undone.`}>Delete</ConfirmButton></form>
                 </td>
               </tr>
             ))}

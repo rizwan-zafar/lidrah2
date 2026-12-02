@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { CloseIcon } from './Icons';
 import SizeTable from './SizeTable';
 
-export default function SizeChartButton({ charts, productName }) {
+export default function SizeChartButton({ charts, productName, system = 'US' }) {
   const [open, setOpen] = useState(false);
   const [unit, setUnit] = useState('cm');
 
@@ -34,10 +34,11 @@ export default function SizeChartButton({ charts, productName }) {
                   <button key={value} type="button" aria-pressed={unit === value} onClick={() => setUnit(value)} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${unit === value ? 'bg-brand text-brand-ivory' : ''}`}>{label}</button>
                 ))}
               </div>
+              <p className="mb-3 text-xs leading-5 text-brand/70">The shaded column ({system === 'EU' ? 'Euro' : 'US'} size) is the number on this product’s size buttons. Compare it with the other columns.</p>
               {charts.map((c) => (
                 <section key={c.title} className="mb-5">
                   {charts.length > 1 && <h3 className="mb-2 text-lg">{c.title}</h3>}
-                  <SizeTable rows={c.rows} units={[unit]} />
+                  <SizeTable rows={c.rows} units={[unit]} mark={system} />
                 </section>
               ))}
               <p className="text-xs leading-5 text-brand/60">

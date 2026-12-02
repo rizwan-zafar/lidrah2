@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { money } from '@/lib/utils';
+import { sizeLabel } from '@/lib/sizes';
 import { updateOrderStatus } from '../../actions';
 import { mailEnabled } from '@/lib/mail';
 import { addressLines } from '@/lib/address';
@@ -51,7 +52,7 @@ export default async function AdminOrder(props) {
           <thead><tr className="border-b text-xs uppercase text-neutral-500"><th className="py-2">Item</th><th>Size</th><th>Qty</th><th className="text-right">Price</th></tr></thead>
           <tbody>
             {o.items.map((i) => (
-              <tr key={i.id} className="border-b"><td className="atitle py-2">{i.name}</td><td data-label="Size">{i.size}</td><td data-label="Qty">{i.qty}</td><td data-label="Price" className="text-right">{money(i.price * i.qty, o.currency)}</td></tr>
+              <tr key={i.id} className="border-b"><td className="atitle py-2">{i.name}</td><td data-label="Size">{sizeLabel(i.size)}</td><td data-label="Qty">{i.qty}</td><td data-label="Price" className="text-right">{money(i.price * i.qty, o.currency)}</td></tr>
             ))}
           </tbody>
         </table>

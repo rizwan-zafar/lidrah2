@@ -103,6 +103,7 @@ model Product {
   collections          Collection[]
   variants             Variant[]
   orderItems           OrderItem[]
+  reviews              Review[]
   createdAt            DateTime     @default(now())
 
   @@index([categoryId])
@@ -118,6 +119,21 @@ model Variant {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([productId, size])
+}
+
+// customer feedback the shop has entered for a product
+model Review {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  name      String
+  rating    Int
+  comment   String   @db.Text
+  source    String
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
 }
 
 model Order {

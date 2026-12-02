@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCart } from './CartProvider';
 import FootLength from './FootLength';
 import { CloseIcon } from './Icons';
-import { footLengths } from '@/lib/sizes';
+import { footLengths, sizeLabel, variantSystem } from '@/lib/sizes';
 
 // "Add to cart" on home cards: adds straight away for one-size items, otherwise asks for a size first.
 // A shoe size with a known foot length is shown with it, and added on a second press.
@@ -27,7 +27,7 @@ export default function QuickAdd({ product, variants, gender }) {
       {picking && (
         <div className="qa-panel" role="group" aria-label="Select size" onKeyDown={(e) => e.key === 'Escape' && close()}>
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold">Select size</p>
+            <p className="text-xs font-semibold">Select size{variantSystem(inStock) && ` (${variantSystem(inStock) === 'EU' ? 'Euro' : 'US'})`}</p>
             <button type="button" className="grid h-7 w-7 place-items-center rounded-full hover:bg-brand-soft" onClick={close} aria-label="Close size picker"><CloseIcon size={15} /></button>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-1">
@@ -38,7 +38,7 @@ export default function QuickAdd({ product, variants, gender }) {
           {size && (
             <>
               <p className="mt-2 text-center text-[11px] leading-4 text-brand/70" role="status"><FootLength gender={gender} size={size} compact /></p>
-              <button className="pill pill-blue mt-2 w-full" onClick={() => put(size)}>Add size {size} to cart</button>
+              <button className="pill pill-blue mt-2 w-full" onClick={() => put(size)}>Add {sizeLabel(size)} to cart</button>
             </>
           )}
         </div>

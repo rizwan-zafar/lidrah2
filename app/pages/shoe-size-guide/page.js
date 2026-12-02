@@ -10,6 +10,7 @@ export default function SizeGuide() {
   return (
     <div className="container-x max-w-3xl py-12">
       <h1 className="text-4xl">Shoe Size Guide</h1>
+      <p className="mt-3 text-sm leading-6 text-neutral-600">Our sizes are <b>US sizes</b>. If you usually buy UK or Euro sizes, find yours in the chart and choose the US size on the same row.</p>
       {Object.values(SIZE_CHARTS).map((c) => (
         <section key={c.title} className="mt-8">
           <h2 className="mb-3 text-2xl">{c.title}</h2>

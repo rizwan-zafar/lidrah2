@@ -154,6 +154,11 @@ Once, on an existing live database: phpMyAdmin > your Lidrah database > SQL, run
 Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/8_handmade_tick/migration.sql`. Do this **before** pushing the new code, or product pages will fail.
 
+## Product reviews
+
+Once, on an existing live database: phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/9_product_reviews/migration.sql`. Then add reviews on each product's admin page.
+
 ## Troubleshooting
 
 | Symptom | Fix |

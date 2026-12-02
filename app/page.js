@@ -3,10 +3,11 @@ import { prisma } from '@/lib/prisma';
 import HeroSlider from '@/components/HeroSlider';
 import QuickAdd from '@/components/QuickAdd';
 import { HANDMADE_LABEL, isHandmade } from '@/lib/handmade';
+import { homeTiles } from '@/lib/home-tiles';
 import { CashIcon, TruckIcon, SwapIcon, ShieldIcon } from '@/components/Icons';
 import { money, imgs } from '@/lib/utils';
 import { getCountry, getHiddenCategories, filterByLink } from '@/lib/country';
-import { availableProducts, categoryWhere, isHome, localize } from '@/lib/availability';
+import { availableProducts, isHome, localize } from '@/lib/availability';
 
 const marquee = (home) => ['Free delivery on all orders', home ? 'Cash on delivery' : 'Secure payment', '15-day easy exchange'];
 
@@ -34,18 +35,15 @@ function Head({ eyebrow, title, lead }) {
 export default async function Home() {
   const country = await getCountry();
   const hidden = await getHiddenCategories(country);
-  const [allBanners, categories, xceed, best, testimonials, storeCount, styleCount] = await Promise.all([
+  const [allBanners, tiles, best, storeCount, styleCount] = await Promise.all([
     prisma.banner.findMany({ where: { isActive: true, position: 'home-hero' }, orderBy: { sortOrder: 'asc' } }),
-    prisma.category.findMany({ where: { slug: { in: ['sneakers', 'casual', 'formal'] }, ...categoryWhere(country) }, orderBy: { sortOrder: 'asc' } }),
-    prisma.collection.findUnique({ where: { slug: 'xceed' } }),
+    homeTiles(country),
     prisma.product.findMany({ where: availableProducts(country, { isBestSeller: true }), include: { variants: { orderBy: { id: 'asc' } }, category: true }, take: 4, orderBy: { id: 'asc' } }),
-    prisma.testimonial.findMany({ take: 4 }),
     prisma.store.count(),
     prisma.product.count({ where: availableProducts(country) }),
   ]);
   const banners = await filterByLink(allBanners, country);
   const showSliders = !hidden.includes('sliders');
-  const tiles = xceed ? [...categories, xceed] : categories;
 
   return (
     <>
@@ -61,15 +59,16 @@ export default async function Home() {
 
       <HeroSlider slides={banners.map((b, i) => ({ ...b, art: HERO_ART[i % HERO_ART.length] }))} />
 
+      {tiles.length > 0 && (
       <section className="sec">
         <div className="wrap">
           <div className="sec-head">
             <div><h2 className="h2">Shop by category</h2><span className="rule" /></div>
             <Link href="/collections/all" className="sec-link">View all styles →</Link>
           </div>
-          <div className="cats">
+          <div className={`cats ${tiles.length < 4 ? 'few' : ''}`}>
             {tiles.map((t) => (
-              <Link key={t.slug} href={`/collections/${t.slug}`} className="cat lift zoom">
+              <Link key={`${t.type}-${t.id}`} href={`/collections/${t.slug}`} className="cat lift zoom">
                 <img src={t.image || '/placeholder.svg'} alt={t.name} />
                 <span>{t.name}</span>
               </Link>
@@ -77,6 +76,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {best.length > 0 && (
         <section className="sec">
@@ -150,23 +150,6 @@ export default async function Home() {
           ))}
         </div>
       </section>
-
-      {testimonials.length > 0 && (
-        <section className="sec">
-          <div className="wrap">
-            <Head eyebrow="Happy customers" title="Loved by our buyers" />
-            <div className="scroller narrow">
-              {testimonials.map((t) => (
-                <figure key={t.id} className="story lift">
-                  {t.image && t.image !== '/placeholder.svg' && <img src={t.image} alt="" />}
-                  <blockquote>“{t.quote}”</blockquote>
-                  <figcaption>{t.name}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
     </>
   );
 }

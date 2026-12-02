@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { imgs } from '@/lib/utils';
-import { addColour } from '../../actions';
+import { addColour, deleteColour } from '../../actions';
+import ConfirmButton from '@/components/ConfirmButton';
 import PhotoPicker from './PhotoPicker';
 
 // All colours of one product, plus a form to add another
@@ -9,17 +10,31 @@ export default function ColourPanel({ product, colours }) {
   return (
     <section id="colours" className="mt-6 scroll-mt-28 rounded-2xl border border-neutral-200 bg-white p-5">
       <h2 className="text-2xl">Colours</h2>
-      <p className="mt-1 text-sm text-neutral-500">Each colour has its own photos, stock and SKU. Customers switch between them on the product page.</p>
+      <p className="mt-1 text-sm text-neutral-500">Each colour has its own photos, stock and SKU. Customers switch between them on the product page. <b>Edit</b> opens that colour’s details below.</p>
 
       <div className="mt-4 flex flex-wrap gap-3">
         {colours.map((c) => {
           const stock = c.variants.reduce((sum, v) => sum + v.stock, 0);
+          const label = c.color || 'No colour name';
+          const warning = colours.length > 1
+            ? `Delete the colour “${label}” of ${c.name}? Its photos list and stock are removed for good. Past orders keep their details.`
+            : `“${label}” is the only colour, so this deletes the whole product “${c.name}”. This cannot be undone.`;
           return (
-            <Link key={c.id} href={`/admin/products/${c.id}`} aria-current={c.id === product.id ? 'page' : undefined} className={`w-28 rounded-xl border-2 p-2 text-center text-xs ${c.id === product.id ? 'border-brand-accent bg-brand-soft' : 'border-neutral-200 hover:border-brand-accent'}`}>
+            <div key={c.id} className="w-28">
+            <Link href={`/admin/products/${c.id}`} aria-current={c.id === product.id ? 'page' : undefined} className={`block rounded-xl border-2 p-2 text-center text-xs ${c.id === product.id ? 'border-brand-accent bg-brand-soft' : 'border-neutral-200 hover:border-brand-accent'}`}>
               <img src={imgs(c)[0]} alt="" className={`aspect-square w-full rounded-lg object-cover ${c.isActive ? '' : 'opacity-40'}`} />
               <span className="mt-1 block truncate font-semibold">{c.color || 'No colour name'}</span>
               <span className="block text-neutral-500">{c.isActive ? `${stock} in stock` : 'Hidden'}</span>
             </Link>
+              <div className="mt-1.5 flex justify-center gap-3 text-xs">
+                <Link href={`/admin/products/${c.id}#details`} className="text-brand-accent underline" aria-label={`Edit colour ${label}`}>Edit</Link>
+                <form action={deleteColour}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="openId" value={product.id} />
+                  <ConfirmButton message={warning}>Delete</ConfirmButton>
+                </form>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -36,7 +51,7 @@ export default function ColourPanel({ product, colours }) {
           </div>
           <div><label className="label" htmlFor="new-files">Upload photos of this colour (square, 1600 × 1600 px)</label><PhotoPicker /></div>
           <div><label className="label" htmlFor="new-images">…or image URLs (one per line)</label><textarea id="new-images" name="images" rows={2} className="input" /></div>
-          <div><label className="label" htmlFor="new-sizes">Sizes & stock (size:stock)</label><textarea id="new-sizes" name="sizes" rows={6} defaultValue={emptyStock} placeholder={'40:10\n41:10'} className="input font-mono" /></div>
+          <div><label className="label" htmlFor="new-sizes">US sizes & stock (size:stock)</label><textarea id="new-sizes" name="sizes" rows={6} defaultValue={emptyStock} placeholder={'7:10\n8:10'} className="input font-mono" /></div>
           <p className="text-xs text-neutral-500">Name, price, description, category and collections are copied from “{product.color || product.name}”.</p>
           <button className="btn">Save new colour</button>
         </form>

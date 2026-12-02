@@ -8,6 +8,10 @@ import { money, imgs, discountPct } from '@/lib/utils';
 import { TruckIcon, SwapIcon, CashIcon, ChevronIcon } from '@/components/Icons';
 import { HANDMADE_LABEL, HANDMADE_LINK, isHandmade } from '@/lib/handmade';
 import AddToCart from './AddToCart';
+import Reviews from './Reviews';
+import Slider from '@/components/Slider';
+import Stars from '@/components/Stars';
+import { productReviews } from '@/lib/reviews';
 
 export async function generateMetadata(props) {
   const params = await props.params;
@@ -31,15 +35,13 @@ export default async function ProductPage(props) {
   if (!found) notFound();
   const [p] = await withColours([localize(found, country)], country);
 
-  const [relatedRows, reviews] = await Promise.all([
-    prisma.product.findMany({
-      where: availableProducts(country, { gender: p.gender, name: { not: p.name } }),
-      include: { category: true },
-      orderBy: [{ isBestSeller: 'desc' }, { id: 'asc' }],
-      take: 8,
-    }),
-    prisma.testimonial.findMany({ take: 3 }),
-  ]);
+  const relatedRows = await prisma.product.findMany({
+    where: availableProducts(country, { gender: p.gender, name: { not: p.name } }),
+    include: { category: true },
+    orderBy: [{ isBestSeller: 'desc' }, { id: 'asc' }],
+    take: 8,
+  });
+  const feedback = await productReviews(p);
   const related = relatedRows.map((r) => localize(r, country));
   const pics = imgs(p);
   const pct = discountPct(p);
@@ -72,6 +74,11 @@ export default async function ProductPage(props) {
           <p className="ptype">{gender}{p.category && ` · ${p.category.name}`}</p>
           <h1 className="mt-1 text-[40px] font-semibold leading-tight">{p.name}</h1>
           <p className="mt-1 text-xs text-brand/50">{p.sku}</p>
+          {feedback.count > 0 && (
+            <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm">
+              <Stars value={feedback.average} /> <b>{feedback.average}</b> <span className="text-brand/60 underline">{feedback.count} review{feedback.count > 1 ? 's' : ''}</span>
+            </a>
+          )}
           <p className="mt-3 flex flex-wrap items-center gap-3">
             <b className="text-2xl">{money(p.price, p.currency)}</b>
             {pct > 0 && <><s className="text-base text-brand/50">{money(p.comparePrice, p.currency)}</s><span className="rounded-full bg-brand-accent px-3 py-1 text-[11px] font-semibold text-white">Save {pct}%</span></>}
@@ -105,39 +112,29 @@ export default async function ProductPage(props) {
         </div>
       </div>
 
-      {reviews.length > 0 && (
-        <section className="pt-12">
-          <p className="eyebrow">Loved by buyers</p>
-          <h2 className="mt-1 text-[32px] font-semibold">What buyers say</h2>
-          <span className="rule" />
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-            {reviews.map((r) => (
-              <figure key={r.id} className="rounded-2xl bg-brand-soft p-5">
-                <blockquote className="text-sm leading-6">“{r.quote}”</blockquote>
-                <figcaption className="mt-3 text-xs font-semibold">{r.name}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
+      <Reviews data={feedback} />
 
       {related.length > 0 && (
         <section className="pt-12">
           <p className="eyebrow">Complete the line-up</p>
           <h2 className="mt-1 text-[32px] font-semibold">You may also like</h2>
           <span className="rule" />
-          <div className="mt-5 flex gap-3 overflow-x-auto pb-3">
+          <Slider label="You may also like">
             {related.map((r) => (
-              <Link key={r.id} href={`/products/${r.slug}`} className="zoom w-[47%] flex-none md:w-[23%]">
-                <span className="relative block aspect-square overflow-hidden rounded-xl bg-brand-soft">
-                  <img src={imgs(r)[0]} alt={r.name} className="h-full w-full object-cover" loading="lazy" />
+              <Link key={r.id} href={`/products/${r.slug}`} className="slider-card">
+                <span className="slider-media">
+                  <img src={imgs(r)[0]} alt="" loading="lazy" />
                   {isHandmade(r) && <span className="badge-handmade">✦ {HANDMADE_LABEL}</span>}
+                  {discountPct(r) > 0 && <span className="badge">-{discountPct(r)}%</span>}
                 </span>
-                <span className="mt-2 block text-[13px] font-semibold">{r.name}</span>
-                <span className="block text-[13px]">{money(r.price, r.currency)}</span>
+                <span className="mt-3 block text-sm font-semibold">{r.name}</span>
+                <span className="block text-sm">
+                  {money(r.price, r.currency)}
+                  {discountPct(r) > 0 && <s className="ml-2 text-brand/45">{money(r.comparePrice, r.currency)}</s>}
+                </span>
               </Link>
             ))}
-          </div>
+          </Slider>
         </section>
       )}
     </div>

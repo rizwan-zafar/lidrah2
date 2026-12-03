@@ -55,6 +55,7 @@ model User {
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
   orders       Order[]
+  affiliate    AffiliateProfile?
 }
 
 model Category {
@@ -134,6 +135,37 @@ model Review {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId])
+}
+
+// a person's page of products sold on other websites, at /username
+model AffiliateProfile {
+  id          Int                @id @default(autoincrement())
+  userId      Int                @unique
+  username    String             @unique @db.VarChar(30)
+  displayName String             @db.VarChar(80)
+  bio         String?            @db.VarChar(300)
+  status      String             @default("PENDING") @db.VarChar(20) // PENDING, APPROVED, SUSPENDED
+  createdAt   DateTime           @default(now())
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products    AffiliateProduct[]
+}
+
+model AffiliateProduct {
+  id             Int              @id @default(autoincrement())
+  affiliateId    Int
+  name           String           @db.VarChar(150)
+  description    String?          @db.VarChar(500)
+  image          String?          @db.Text
+  price          String?          @db.VarChar(40) // free text, since every shop has its own currency
+  category       String?          @db.VarChar(40)
+  url            String           @db.Text
+  isVisible      Boolean          @default(true)
+  removedByAdmin Boolean          @default(false)
+  clicks         Int              @default(0)
+  createdAt      DateTime         @default(now())
+  affiliate      AffiliateProfile @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId])
 }
 
 model Order {

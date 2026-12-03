@@ -20,6 +20,7 @@ const GROUPS = [
     links: [
       ['Orders', '/admin/orders', 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2'],
       ['Customers', '/admin/customers', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6'],
+      ['Affiliates', '/admin/affiliates', 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.6-5.7l-1.7 1.7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.6 5.7l1.7-1.7'],
       ['Subscribers', '/admin/subscribers', 'M3 6h18v12H3zM3 7l9 7 9-7'],
     ],
   },

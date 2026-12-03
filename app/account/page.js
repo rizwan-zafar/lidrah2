@@ -27,6 +27,7 @@ export default async function Account(props) {
         </div>
         <div className="flex gap-2">
           {user.role === 'ADMIN' && <Link href="/admin" className="btn">Admin</Link>}
+          <Link href="/affiliate/dashboard" className="btn-outline">Affiliate page</Link>
           <LogoutButton />
         </div>
       </div>

@@ -46,11 +46,14 @@ export default async function Dashboard() {
   const low = active.filter((p) => p.stock > 0 && p.stock <= LOW_STOCK);
   const unpriced = products.filter((p) => p.isWorldwide && !p.priceUsdCents).length;
 
+  const newAffiliates = await prisma.affiliateProfile.count({ where: { status: 'PENDING' } }).catch(() => 0);
+
   // [how many, what it is, where to deal with it, urgent]
   const todo = [
     [toConfirm, 'new orders to confirm', '/admin/orders?status=PENDING', true],
     [count('CONFIRMED'), 'confirmed orders to ship', '/admin/orders?status=CONFIRMED', true],
     [out.length, 'products out of stock', '/admin/products?stock=out&status=active'],
+    [newAffiliates, 'affiliate pages to approve', '/admin/affiliates?status=PENDING', true],
     [low.length, 'products low on stock', '/admin/products?stock=low&status=active'],
     [unpaid, 'card orders waiting for payment', '/admin/orders?payment=unpaid'],
     [unpriced, 'worldwide products without a US$ price', '/admin/products?market=unpriced'],

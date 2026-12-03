@@ -159,6 +159,12 @@ Once, on an existing live database: back up, then phpMyAdmin > your Lidrah datab
 Once, on an existing live database: phpMyAdmin > your Lidrah database > SQL, run
 `prisma/migrations/9_product_reviews/migration.sql`. Then add reviews on each product's admin page.
 
+## Affiliate pages
+
+Once, on an existing live database: back up, then phpMyAdmin > your Lidrah database > SQL, run
+`prisma/migrations/10_affiliates/migration.sql` (after `7_site_settings`). New affiliate pages wait for approval in
+**Admin > Affiliates** unless you turn that off there.
+
 ## Troubleshooting
 
 | Symptom | Fix |

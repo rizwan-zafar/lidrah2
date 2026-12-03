@@ -78,7 +78,7 @@ export default async function AffiliatePage(props) {
                 <span className="mt-1 block break-words text-sm font-semibold">{p.name}</span>
                 {p.description && <span className="mt-1 line-clamp-2 break-words text-xs leading-5 text-brand/60">{p.description}</span>}
                 {p.price && <span className="mt-1 block text-sm">{p.price}</span>}
-                <span className="mt-2 inline-block break-all rounded-full border border-brand px-4 py-1.5 text-xs font-semibold group-hover:bg-brand group-hover:text-brand-ivory">View on {p.shop} ↗</span>
+                <span className="mt-2 inline-block rounded-full border border-brand px-5 py-1.5 text-xs font-semibold group-hover:bg-brand group-hover:text-brand-ivory">View ↗</span>
               </a>
             </li>
           ))}

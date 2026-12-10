@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useCart } from './CartProvider';
 import FootLength from './FootLength';
 import { CloseIcon } from './Icons';
-import { footLengths, sizeLabel, variantSystem } from '@/lib/sizes';
+import { footLengths, ONE_SIZE, sizeLabel, variantSystem } from '@/lib/sizes';
 
 // "Add to cart" on home cards: adds straight away for one-size items, otherwise asks for a size first.
 // A shoe size with a known foot length is shown with it, and added on a second press.
-export default function QuickAdd({ product, variants, gender }) {
+export default function QuickAdd({ product, variants, gender, hasSizes = true }) {
   const { add } = useCart();
   const [picking, setPicking] = useState(false);
   const [size, setSize] = useState('');
@@ -21,7 +21,7 @@ export default function QuickAdd({ product, variants, gender }) {
   return (
     <>
       {/* the button keeps its place under the panel, so no card changes height */}
-      <button className={`pill pill-blue mt-3 w-full ${picking ? 'invisible' : ''}`} disabled={!inStock.length} onClick={() => (variants.length === 1 ? put(inStock[0].size) : setPicking(true))}>
+      <button className={`pill pill-blue mt-3 w-full ${picking ? 'invisible' : ''}`} disabled={!inStock.length} onClick={() => (!hasSizes || variants.length === 1 ? put((!hasSizes ? ONE_SIZE : inStock[0].size)) : setPicking(true))}>
         {inStock.length ? 'Add to cart' : 'Sold out'}
       </button>
       {picking && (

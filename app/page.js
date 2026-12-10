@@ -97,7 +97,7 @@ export default async function Home() {
                       <p className="ptype">{p.category?.name}</p>
                       <h3 className="hcard-title"><Link href={`/products/${p.slug}`}>{p.name}</Link></h3>
                       <p className="price">{money(p.price, p.currency)}{p.comparePrice > p.price && <s>{money(p.comparePrice, p.currency)}</s>}</p>
-                      <QuickAdd product={{ productId: p.id, slug: p.slug, name: p.name, color: p.color, price: p.price, currency: p.currency, image }} variants={p.variants} gender={p.gender} />
+                      <QuickAdd product={{ productId: p.id, slug: p.slug, name: p.name, color: p.color, price: p.price, currency: p.currency, image }} variants={p.variants} gender={p.gender} hasSizes={p.hasSizes !== false} />
                     </div>
                   </div>
                 );

@@ -32,8 +32,10 @@ const collections = [
   ['Summer Edit', 'Light, breathable pairs for the warm season.'],
 ];
 
+const ONE_SIZE = 'One Size';
+const noSizeCat = (cat) => ['Bags', 'Wallets', 'Belts', 'Socks', 'Shoe Care', 'Insoles', 'Perfumes', 'Body Mists'].includes(cat);
 const sizesFor = (g, cat) => {
-  if (['Bags', 'Wallets', 'Belts', 'Socks', 'Shoe Care', 'Insoles', 'Perfumes', 'Body Mists'].includes(cat)) return ['One Size'];
+  if (noSizeCat(cat)) return [ONE_SIZE];
   if (g === 'WOMEN') return ['36', '37', '38', '39', '40', '41'];
   if (g === 'KIDS') return ['26', '28', '30', '32', '34'];
   return ['40', '41', '42', '43', '44', '45'];
@@ -141,6 +143,7 @@ async function main() {
           isNew: flags.includes('n'),
           isFeatured: c === 0 && flags.includes('f'),
           categoryId: catMap[cat].id,
+          hasSizes: !noSizeCat(cat),
           collections: col ? { connect: [{ id: colMap[col].id }] } : undefined,
           variants: { create: sizesFor(gender, cat).map((size, i) => ({ size, stock: c === 1 && i === 0 ? 0 : 10 })) },
         },

@@ -53,7 +53,9 @@ export default async function ProductPage(props) {
     ['Delivery & returns', isHome(country)
       ? 'Free delivery across Pakistan in 2–5 working days, with cash on delivery. Easy exchange within 15 days.'
       : 'Free delivery, with payment before dispatch. Easy exchange within 15 days.'],
-    ['Size & fit', <p key="s">Order your usual size. Between sizes? Go one up. <Link href="/pages/shoe-size-guide" className="text-brand-accent underline">See the size guide</Link>.</p>],
+    ...(p.hasSizes !== false
+      ? [['Size & fit', <p key="s">Order your usual size. Between sizes? Go one up. <Link href="/pages/shoe-size-guide" className="text-brand-accent underline">See the size guide</Link>.</p>]]
+      : []),
   ];
 
   return (
@@ -97,7 +99,7 @@ export default async function ProductPage(props) {
             </div>
           )}
 
-          <AddToCart key={p.id} product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, currency: p.currency, color: p.color }} variants={p.variants} image={pics[0]} gender={p.gender} />
+          <AddToCart key={p.id} product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, currency: p.currency, color: p.color }} variants={p.variants} image={pics[0]} gender={p.gender} hasSizes={p.hasSizes !== false} />
 
           <div className="trust">
             {[payTrust(isHome(country)), ...TRUST].map(([Icon, title, sub]) => <div key={title}><Icon size={20} /><b>{title}</b>{sub}</div>)}

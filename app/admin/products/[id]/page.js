@@ -10,6 +10,8 @@ import { productReviews } from '@/lib/reviews';
 import { imgs } from '@/lib/utils';
 import { ProductMarkets } from '@/components/MarketFields';
 import { marketLabel } from '@/lib/availability';
+import { ONE_SIZE } from '@/lib/sizes';
+import ProductSizesFields from './ProductSizesFields';
 
 export default async function ProductPage(props) {
   const params = await props.params;
@@ -25,6 +27,7 @@ export default async function ProductPage(props) {
   const reviews = isNew ? null : await productReviews(p, { includeHidden: true });
   const selCols = new Set((p?.collections || []).map((c) => c.id));
   const sizes = (p?.variants || []).map((v) => `${v.size}:${v.stock}`).join('\n');
+  const stock = p?.hasSizes === false ? (p.variants.find((v) => v.size === ONE_SIZE)?.stock ?? p.variants[0]?.stock ?? 0) : 0;
 
   return (
     <div className="max-w-3xl">
@@ -57,13 +60,11 @@ export default async function ProductPage(props) {
         <ProductMarkets product={p} />
         <div><label className="label">Description</label><textarea name="description" rows={4} defaultValue={p?.description || ''} className="input" /></div>
         <PhotoGuide />
-        <div><label className="label">Image URLs (one per line)</label><textarea name="images" rows={3} defaultValue={p?.images || ''} className="input" /></div>
-        <div><label className="label">…or upload images (square, 1600 × 1600 px)</label><PhotoPicker existing={p ? imgs(p).filter((u) => u !== '/placeholder.svg') : []} /></div>
-        <div><label className="label">US sizes & stock (one per line, size:stock)</label><textarea name="sizes" rows={5} defaultValue={sizes} placeholder={'7:10\n8:10\n9:5'} className="input font-mono" />
-          <p className="mt-1 text-xs leading-5 text-neutral-500">
-            Enter <b>US sizes</b>: <code>7:10</code> means US size 7, 10 pairs. Men: US 6 to 13 (Euro 39 to 46, so US = Euro − 33). Women: US 5 to 12 (Euro 35 to 42, so US = Euro − 30).
-            Numbers of 20 or more are shown to customers as Euro sizes. <a href="/pages/shoe-size-guide" target="_blank" className="underline">Open the size chart</a>
-          </p></div>
+        <div>
+          <label className="label">Product images (square, 1600 × 1600 px)</label>
+          <PhotoPicker showUrlField existing={p ? imgs(p).filter((u) => u !== '/placeholder.svg') : []} />
+        </div>
+        <ProductSizesFields hasSizes={p?.hasSizes ?? true} sizes={sizes} stock={stock} />
         <div>
           <label className="label">Collections</label>
           <div className="flex flex-wrap gap-4 text-sm">

@@ -49,7 +49,11 @@ export async function POST(req) {
     if (!product || !product.isActive || !isProductAvailable(product, country)) return notAvailable([Number(it.productId)]);
     const variant = product.variants.find((v) => v.size === it.size);
     const qty = Math.max(1, parseInt(it.qty) || 1);
-    if (!variant || variant.stock < qty) return NextResponse.json({ error: `${[product.name, product.color].filter(Boolean).join(', ')} (size ${it.size}) is out of stock` }, { status: 400 });
+    if (!variant || variant.stock < qty) {
+      const label = [product.name, product.color].filter(Boolean).join(', ');
+      const err = product.hasSizes === false ? `${label} is out of stock` : `${label} (size ${it.size}) is out of stock`;
+      return NextResponse.json({ error: err }, { status: 400 });
+    }
     lines.push({ product: localize(product, country), variant, qty });
   }
 

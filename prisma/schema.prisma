@@ -94,6 +94,8 @@ model Product {
   isNew                Boolean      @default(false)
   // shown with the Hand Made badge and page, whatever its category
   isHandmade           Boolean      @default(false)
+  // false for bags, belts, etc.: one "One Size" variant, no size picker on the shop
+  hasSizes             Boolean      @default(true)
   isActive             Boolean      @default(true)
   inPakistan           Boolean      @default(true)
   isWorldwide          Boolean      @default(true)

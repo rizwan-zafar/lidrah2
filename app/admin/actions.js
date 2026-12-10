@@ -10,6 +10,7 @@ import { slugify } from '@/lib/utils';
 import { IMAGE_TYPES } from '@/lib/uploads';
 import { cancelPayment } from '@/lib/payments';
 import { queueOrderEmail } from '@/lib/emails';
+import { ONE_SIZE } from '@/lib/sizes';
 
 const s = (fd, k) => String(fd.get(k) ?? '').trim();
 const n = (fd, k) => { const v = parseInt(s(fd, k)); return isNaN(v) ? null : v; };
@@ -49,6 +50,16 @@ const parseSizes = (text) => {
     if (size.trim()) map.set(size.trim(), Math.max(0, parseInt(stock) || 0));
   });
   return [...map].map(([size, stock]) => ({ size, stock }));
+};
+const hasSizesOn = (fd) => fd.get('hasSizes') === 'on';
+const variantsFromForm = (fd, { suffix = '', hasSizes: forceHasSizes } = {}) => {
+  const sized = forceHasSizes ?? hasSizesOn(fd);
+  if (!sized) {
+    const key = suffix ? `stock_${suffix}` : 'stock';
+    return [{ size: ONE_SIZE, stock: Math.max(0, n(fd, key) ?? 0) }];
+  }
+  const sizesKey = suffix ? `sizes_${suffix}` : 'sizes';
+  return parseSizes(s(fd, sizesKey));
 };
 const productImages = async (fd) => {
   const uploaded = await saveUploads(fd);
@@ -108,6 +119,7 @@ export async function saveProduct(fd) {
     isNew: fd.get('isNew') === 'on',
     isHandmade: fd.get('isHandmade') === 'on',
     isActive: fd.get('isActive') === 'on',
+    hasSizes: hasSizesOn(fd),
     categoryId: n(fd, 'categoryId'),
     ...markets(fd),
   };
@@ -115,7 +127,8 @@ export async function saveProduct(fd) {
   if (data.inPakistan && !(data.price > 0)) return { error: 'Enter a price in rupees, or untick Pakistan.' };
   if (data.isWorldwide && !data.priceUsdCents) return { error: 'Enter a price in US dollars, or untick Worldwide.' };
   const colIds = fd.getAll('collections').map((x) => ({ id: parseInt(x) }));
-  const variants = parseSizes(s(fd, 'sizes'));
+  const variants = variantsFromForm(fd);
+  if (data.hasSizes && !variants.length) return { error: 'Enter at least one size and stock (e.g. 7:10).' };
 
   let productId = id;
   if (id) {
@@ -130,7 +143,7 @@ export async function saveProduct(fd) {
         data: {
           name: data.name,
           gender: data.gender,
-          ...(shareAll && { isHandmade: data.isHandmade, description: data.description, price: data.price, comparePrice: data.comparePrice, priceUsdCents: data.priceUsdCents, comparePriceUsdCents: data.comparePriceUsdCents, inPakistan: data.inPakistan, isWorldwide: data.isWorldwide, categoryId: data.categoryId, collections: { set: colIds } }),
+          ...(shareAll && { isHandmade: data.isHandmade, hasSizes: data.hasSizes, description: data.description, price: data.price, comparePrice: data.comparePrice, priceUsdCents: data.priceUsdCents, comparePriceUsdCents: data.comparePriceUsdCents, inPakistan: data.inPakistan, isWorldwide: data.isWorldwide, categoryId: data.categoryId, collections: { set: colIds } }),
         },
       });
     }
@@ -139,7 +152,7 @@ export async function saveProduct(fd) {
     const others = [];
     for (const row of extra.rows) {
       const photos = [...typedImages(fd, `images_${row.k}`), ...(await saveUploads(fd, `files_${row.k}`))];
-      const sizes = parseSizes(s(fd, `sizes_${row.k}`));
+      const rowVariants = variantsFromForm(fd, { suffix: row.k });
       others.push({
         ...data,
         color: row.color,
@@ -149,7 +162,7 @@ export async function saveProduct(fd) {
         isFeatured: false,
         isBestSeller: false,
         slug: `${slugify(`${name}-${row.color}`)}-${stamp}${row.k}`,
-        variants: { create: sizes.length ? sizes : variants.map((v) => ({ size: v.size, stock: 0 })) },
+        variants: { create: rowVariants.length ? rowVariants : variants.map((v) => ({ size: v.size, stock: 0 })) },
         collections: { connect: colIds },
       });
     }
@@ -200,8 +213,9 @@ export async function addColour(fd) {
       isWorldwide: base.isWorldwide,
       isNew: base.isNew,
       isHandmade: base.isHandmade,
+      hasSizes: base.hasSizes,
       collections: { connect: base.collections.map((c) => ({ id: c.id })) },
-      variants: { create: parseSizes(s(fd, 'sizes')) },
+      variants: { create: variantsFromForm(fd, { hasSizes: base.hasSizes }) },
     },
   });
   done(`/admin/products/${created.id}?saved=colour`);

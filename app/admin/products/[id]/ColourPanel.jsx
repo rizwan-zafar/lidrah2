@@ -3,10 +3,13 @@ import { imgs } from '@/lib/utils';
 import { addColour, deleteColour } from '../../actions';
 import ConfirmButton from '@/components/ConfirmButton';
 import PhotoPicker from './PhotoPicker';
+import { ONE_SIZE } from '@/lib/sizes';
+import AddColourSizes from './AddColourSizes';
 
 // All colours of one product, plus a form to add another
 export default function ColourPanel({ product, colours }) {
   const emptyStock = product.variants.map((v) => `${v.size}:0`).join('\n');
+  const defaultStock = product.hasSizes === false ? (product.variants.find((v) => v.size === ONE_SIZE)?.stock ?? 0) : 0;
   return (
     <section id="colours" className="mt-6 scroll-mt-28 rounded-2xl border border-neutral-200 bg-white p-5">
       <h2 className="text-2xl">Colours</h2>
@@ -51,7 +54,7 @@ export default function ColourPanel({ product, colours }) {
           </div>
           <div><label className="label" htmlFor="new-files">Upload photos of this colour (square, 1600 × 1600 px)</label><PhotoPicker /></div>
           <div><label className="label" htmlFor="new-images">…or image URLs (one per line)</label><textarea id="new-images" name="images" rows={2} className="input" /></div>
-          <div><label className="label" htmlFor="new-sizes">US sizes & stock (size:stock)</label><textarea id="new-sizes" name="sizes" rows={6} defaultValue={emptyStock} placeholder={'7:10\n8:10'} className="input font-mono" /></div>
+          <AddColourSizes baseHasSizes={product.hasSizes} emptyStock={emptyStock} defaultStock={defaultStock} />
           <p className="text-xs text-neutral-500">Name, price, description, category and collections are copied from “{product.color || product.name}”.</p>
           <button className="btn">Save new colour</button>
         </form>

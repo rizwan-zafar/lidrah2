@@ -7,11 +7,15 @@ export default function ColourRows() {
   const [rows, setRows] = useState([]);
   const next = useRef(1);
 
+  const formHasSizes = (form) => form?.elements?.hasSizes?.checked !== false;
+
   const add = (e) => {
-    // start from the sizes typed for the first colour
-    const sizes = e.currentTarget.form.elements.sizes.value;
+    const form = e.currentTarget.form;
+    const hasSizes = formHasSizes(form);
+    const sizes = hasSizes ? form.elements.sizes?.value : '';
+    const stock = !hasSizes ? form.elements.stock?.value : '';
     const key = next.current++;
-    setRows((list) => [...list, { key, sizes }]);
+    setRows((list) => [...list, { key, hasSizes, sizes, stock }]);
   };
 
   return (
@@ -32,7 +36,11 @@ export default function ColourRows() {
           </div>
           <div><label className="label" htmlFor={`files_${row.key}`}>Upload photos of this colour (square, 1600 × 1600 px)</label><PhotoPicker name={`files_${row.key}`} /></div>
           <div><label className="label" htmlFor={`images_${row.key}`}>…or image URLs (one per line)</label><textarea id={`images_${row.key}`} name={`images_${row.key}`} rows={2} className="input" /></div>
-          <div><label className="label" htmlFor={`sizes_${row.key}`}>US sizes & stock (size:stock)</label><textarea id={`sizes_${row.key}`} name={`sizes_${row.key}`} rows={4} defaultValue={row.sizes} placeholder={'7:10\n8:10'} className="input font-mono" /></div>
+          {row.hasSizes ? (
+            <div><label className="label" htmlFor={`sizes_${row.key}`}>US sizes & stock (size:stock)</label><textarea id={`sizes_${row.key}`} name={`sizes_${row.key}`} rows={4} defaultValue={row.sizes} placeholder={'7:10\n8:10'} className="input font-mono" /></div>
+          ) : (
+            <div><label className="label" htmlFor={`stock_${row.key}`}>Stock</label><input id={`stock_${row.key}`} type="number" name={`stock_${row.key}`} min={0} defaultValue={row.stock} className="input max-w-xs" /></div>
+          )}
         </div>
       ))}
 

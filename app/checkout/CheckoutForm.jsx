@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCart } from '@/components/CartProvider';
 import { money } from '@/lib/utils';
-import { sizeLabel } from '@/lib/sizes';
+import { lineItemLabel } from '@/lib/sizes';
+
+const cartItemName = (i) => `${i.name}${i.color ? ` (${i.color})` : ''}`;
 import { RemovedNotice } from '@/components/CartLines';
 import { WhatsAppIcon } from '@/components/Icons';
 import { WHATSAPP_URL } from '@/lib/contact';
@@ -36,7 +38,7 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
   }, []);
 
   const whatsappOrder = () => {
-    const list = items.map((i) => `• ${i.name}${i.color ? ` (${i.color})` : ''}, size ${sizeLabel(i.size)} × ${i.qty}`).join('\n');
+    const list = items.map((i) => `• ${lineItemLabel(cartItemName(i), i.size, i.qty)}`).join('\n');
     return `${WHATSAPP_URL}?text=${encodeURIComponent(`Hello Lidrah, I would like to order:\n${list}\nTotal: ${money(subtotal, currency)}\nName: ${f.name}`)}`;
   };
 
@@ -86,7 +88,7 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
         <ul className="mt-6 space-y-2 rounded-2xl bg-brand-soft p-6 text-sm">
           {items.map((i) => (
             <li key={i.productId + i.size} className="flex justify-between gap-3">
-              <span>{i.name} ({i.color && `${i.color}, `}{sizeLabel(i.size)}) × {i.qty}</span>
+              <span>{lineItemLabel(cartItemName(i), i.size, i.qty)}</span>
               <span>{money(i.price * i.qty, i.currency || currency)}</span>
             </li>
           ))}
@@ -132,7 +134,7 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
           <h2 className="text-xl">Order summary</h2>
           {items.map((i) => (
             <div key={i.productId + i.size} className="flex justify-between gap-2">
-              <span>{i.name} <span className="text-neutral-500">({i.color && `${i.color}, `}{sizeLabel(i.size)}) × {i.qty}</span></span>
+              <span>{lineItemLabel(cartItemName(i), i.size, i.qty)}</span>
               <span>{money(i.price * i.qty, i.currency || currency)}</span>
             </div>
           ))}

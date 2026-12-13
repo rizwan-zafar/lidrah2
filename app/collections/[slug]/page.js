@@ -27,7 +27,12 @@ const SPECIAL = {
 
 export async function generateMetadata(props) {
   const params = await props.params;
-  return { title: params.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) };
+  const name = params.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return {
+    title: name,
+    description: `Shop handmade ${name.toLowerCase()} at Lidrah. Free delivery on every order, with easy exchanges and worldwide shipping.`,
+    alternates: { canonical: `/collections/${params.slug}` },
+  };
 }
 
 async function resolve(slug, country) {

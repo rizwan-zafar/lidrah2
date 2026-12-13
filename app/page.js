@@ -9,6 +9,8 @@ import { money, imgs } from '@/lib/utils';
 import { getCountry, getHiddenCategories, filterByLink } from '@/lib/country';
 import { availableProducts, isHome, localize } from '@/lib/availability';
 
+export const metadata = { alternates: { canonical: '/' } };
+
 const marquee = (home) => ['Free delivery on all orders', home ? 'Cash on delivery' : 'Secure payment', '15-day easy exchange'];
 
 // artwork shown on banners that have no photo of their own
@@ -47,6 +49,7 @@ export default async function Home() {
 
   return (
     <>
+      <h1 className="sr-only">Lidrah — Handmade Leather Boots, Loafers, Brogues &amp; Bags</h1>
       <div className="marquee">
         <div className="marquee-track">
           {[0, 1].map((g) => (
@@ -131,7 +134,7 @@ export default async function Home() {
             <span className="rule" />
             <p className="mt-5 max-w-md text-base font-light leading-7 text-white/75">Lidrah brings together casual, formal and sport styles with one goal: comfortable shoes that hold up to daily life.</p>
             <div className="stats">
-              {[[styleCount, 'styles online'], [storeCount, 'retail stores'], [15, 'day exchange']].map(([n, l]) => (
+              {[[styleCount, 'styles online'], ...(storeCount > 0 ? [[storeCount, 'retail stores']] : []), [15, 'day exchange']].map(([n, l]) => (
                 <div key={l}><b>{n}</b><span>{l}</span></div>
               ))}
             </div>

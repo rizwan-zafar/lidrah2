@@ -25,8 +25,20 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   ...(process.env.NEXT_PUBLIC_SITE_URL && { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) }),
-  title: { default: 'Lidrah | Footwear & Accessories', template: '%s | Lidrah' },
-  description: 'Lidrah: crafted footwear, bags, accessories and fragrances. Delivery across Pakistan.',
+  title: { default: 'Lidrah | Handmade Leather Boots, Loafers & Shoes', template: '%s | Lidrah' },
+  description: 'Shop handmade leather boots, loafers, brogues and bags at Lidrah. Free delivery on every order, with easy exchanges and worldwide shipping.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Lidrah',
+    title: 'Lidrah | Handmade Leather Boots, Loafers & Shoes',
+    description: 'Handmade leather boots, loafers, brogues and bags. Free delivery on every order, with worldwide shipping.',
+    ...(process.env.NEXT_PUBLIC_SITE_URL && { url: process.env.NEXT_PUBLIC_SITE_URL }),
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Lidrah | Handmade Leather Boots, Loafers & Shoes',
+    description: 'Handmade leather footwear and bags. Free delivery, worldwide shipping.',
+  },
 };
 
 export default async function RootLayout({ children }) {

@@ -22,7 +22,7 @@ export default async function Footer() {
         <div className="ftr-grid">
           <div className="ftr-brand">
             <Logo />
-            <p className="mt-3 max-w-xs leading-6 text-brand-sand">Everyday footwear and accessories, delivered across Pakistan.</p>
+            <p className="mt-3 max-w-xs leading-6 text-brand-sand">Everyday footwear and accessories, delivered worldwide.</p>
             <p className="mt-6 text-[15px] font-semibold">Stay a step ahead</p>
             <p className="mt-1 text-[11px] text-white/75">New drops, restocks and offers. No spam.</p>
             <NewsletterForm />

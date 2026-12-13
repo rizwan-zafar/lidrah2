@@ -16,7 +16,16 @@ import { productReviews } from '@/lib/reviews';
 export async function generateMetadata(props) {
   const params = await props.params;
   const p = await prisma.product.findFirst({ where: availableProducts(await getCountry(), { slug: params.slug }) });
-  return { title: p?.name || 'Product' };
+  if (!p) return { title: 'Product' };
+  const plain = (p.description || '').replace(/\s+/g, ' ').trim();
+  const description = plain ? plain.slice(0, 155) : `${p.name} — handmade by Lidrah. Free delivery on every order, with easy exchanges.`;
+  const image = String(p.images || '').split('\n').map((s) => s.trim()).filter(Boolean)[0];
+  return {
+    title: p.name,
+    description,
+    alternates: { canonical: `/products/${p.slug}` },
+    openGraph: { type: 'website', title: p.name, description, ...(image && { images: [image] }) },
+  };
 }
 
 const payTrust = (home) => (home ? [CashIcon, 'Cash on delivery', 'Pay at your door'] : [CashIcon, 'Secure payment', 'Protected checkout']);
@@ -47,6 +56,38 @@ export default async function ProductPage(props) {
   const pct = discountPct(p);
   const gender = p.gender === 'UNISEX' ? 'Unisex' : p.gender[0] + p.gender.slice(1).toLowerCase();
 
+  // Structured data for Google (Product + breadcrumb). Prices follow the visitor's currency.
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const abs = (u) => (u && /^https?:\/\//.test(u) ? u : `${base}${u || ''}`);
+  const priceValue = p.currency === 'USD' ? (p.price / 100).toFixed(2) : String(p.price);
+  const productLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    image: pics.map(abs),
+    ...(p.description && { description: p.description }),
+    sku: p.sku,
+    brand: { '@type': 'Brand', name: 'Lidrah' },
+    offers: {
+      '@type': 'Offer',
+      price: priceValue,
+      priceCurrency: p.currency,
+      availability: 'https://schema.org/InStock',
+      url: `${base}/products/${p.slug}`,
+    },
+    ...(feedback.count > 0 && { aggregateRating: { '@type': 'AggregateRating', ratingValue: String(feedback.average), reviewCount: feedback.count } }),
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/` },
+      ...(p.category ? [{ '@type': 'ListItem', position: 2, name: p.category.name, item: `${base}/collections/${p.category.slug}` }] : []),
+      { '@type': 'ListItem', position: p.category ? 3 : 2, name: p.name, item: `${base}/products/${p.slug}` },
+    ],
+  };
+  const jsonLd = JSON.stringify([productLd, breadcrumbLd]).replace(/</g, '\\u003c');
+
   const details = [
     ['Overview', <p key="o" className="whitespace-pre-line">{p.description || 'No description yet.'}</p>, true],
     ['Materials & care', 'Wipe clean with a damp cloth and air-dry away from direct heat. Store in a cool, dry place.'],
@@ -60,6 +101,7 @@ export default async function ProductPage(props) {
 
   return (
     <div className="wrap pdp pb-14">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <nav className="crumb py-3">
         <Link href="/">Home</Link><span>/</span>
         {p.category && <><Link href={`/collections/${p.category.slug}`}>{p.category.name}</Link><span>/</span></>}
@@ -68,7 +110,7 @@ export default async function ProductPage(props) {
 
       <div className="pdp-grid">
         <div className="gal">
-          {pics.map((src, i) => <div key={src + i}><img src={src} alt={i ? '' : p.name} /></div>)}
+          {pics.map((src, i) => <div key={src + i}><img src={src} alt={i ? `${p.name} – view ${i + 1}` : p.name} /></div>)}
         </div>
 
         <div className="buy pt-5 md:pt-0">
@@ -125,7 +167,7 @@ export default async function ProductPage(props) {
             {related.map((r) => (
               <Link key={r.id} href={`/products/${r.slug}`} className="slider-card">
                 <span className="slider-media">
-                  <img src={imgs(r)[0]} alt="" loading="lazy" />
+                  <img src={imgs(r)[0]} alt={r.name} loading="lazy" />
                   {isHandmade(r) && <span className="badge-handmade">✦ {HANDMADE_LABEL}</span>}
                   {discountPct(r) > 0 && <span className="badge">-{discountPct(r)}%</span>}
                 </span>

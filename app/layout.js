@@ -54,6 +54,21 @@ export default async function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={FONTS} />
+        {/* Google Analytics 4 — only on the production build, and only on the live domain
+            (so local dev and any non-live host never send hits) */}
+        {process.env.NODE_ENV === 'production' && (
+          <>
+            <script async src="https://www.googletagmanager.com/gtag/js?id=G-YWNJXY662D"></script>
+            <script
+              dangerouslySetInnerHTML={{
+                __html:
+                  "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}" +
+                  "if(location.hostname==='lidrah.com'||location.hostname==='www.lidrah.com'){" +
+                  "gtag('js',new Date());gtag('config','G-YWNJXY662D');}",
+              }}
+            />
+          </>
+        )}
       </head>
       <body>
         <PageLoader />

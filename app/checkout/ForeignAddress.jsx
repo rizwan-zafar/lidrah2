@@ -4,7 +4,7 @@ import { US_STATES, isUS } from '@/lib/address';
 
 export default function ForeignAddress({ f, set, countries }) {
   const us = isUS(f.country);
-  const star = us ? ' *' : ' (if any)';
+  const optional = <span className="whitespace-nowrap">(if any)</span>;
   return (
     <fieldset className="space-y-4">
       <legend className="mb-3 text-xl font-semibold">Shipping address</legend>
@@ -23,13 +23,13 @@ export default function ForeignAddress({ f, set, countries }) {
         <label className="label" htmlFor="address2">Apartment, suite, unit (optional)</label>
         <input id="address2" maxLength={120} autoComplete="address-line2" placeholder="Apt 4B" className="input" value={f.address2} onChange={set('address2')} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-[2fr_2fr_1.3fr]">
-        <div>
+      <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.7fr)_minmax(0,1.45fr)]">
+        <div className="min-w-0">
           <label className="label" htmlFor="city">City *</label>
           <input id="city" required maxLength={100} autoComplete="address-level2" className="input" value={f.city} onChange={set('city')} />
         </div>
-        <div>
-          <label className="label" htmlFor="state">{us ? 'State *' : 'State / Province (if any)'}</label>
+        <div className="min-w-0">
+          <label className="label" htmlFor="state">{us ? 'State *' : <>State / Province {optional}</>}</label>
           {us ? (
             <select id="state" required autoComplete="address-level1" className="input" value={f.state} onChange={set('state')}>
               <option value="">Select state</option>
@@ -39,8 +39,8 @@ export default function ForeignAddress({ f, set, countries }) {
             <input id="state" maxLength={60} autoComplete="address-level1" className="input" value={f.state} onChange={set('state')} />
           )}
         </div>
-        <div>
-          <label className="label" htmlFor="postalCode">{us ? 'ZIP code' : 'Postal code'}{star}</label>
+        <div className="min-w-0">
+          <label className="label" htmlFor="postalCode">{us ? 'ZIP code *' : <>Postal code {optional}</>}</label>
           <input
             id="postalCode" required={us} maxLength={20} autoComplete="postal-code" inputMode={us ? 'numeric' : 'text'}
             pattern={us ? '\\d{5}(-\\d{4})?' : undefined} title={us ? '5 digits, or ZIP+4 like 12345-6789' : undefined}

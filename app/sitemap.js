@@ -20,7 +20,7 @@ export default async function sitemap() {
     ...staticRoutes.map((r) => ({ url: `${base}${r || '/'}`, changeFrequency: 'weekly', priority: r === '' ? 1 : 0.7 })),
     ...categories.map((c) => ({ url: `${base}/collections/${c.slug}`, changeFrequency: 'weekly', priority: 0.8 })),
     ...collections.map((c) => ({ url: `${base}/collections/${c.slug}`, changeFrequency: 'weekly', priority: 0.6 })),
-    ...products.map((p) => ({ url: `${base}/products/${p.slug}`, lastModified: p.createdAt, changeFrequency: 'weekly', priority: 0.9 })),
+    ...products.filter((p) => p.slug !== 'handcrafted-leather-tote-bag-black-brown-brwon-905131').map((p) => ({ url: `${base}/products/${p.slug}`, lastModified: p.createdAt, changeFrequency: 'weekly', priority: 0.9 })),
     ...posts.map((p) => ({ url: `${base}/blogs/${p.slug}`, lastModified: p.createdAt, changeFrequency: 'monthly', priority: 0.5 })),
     ...pages.map((p) => ({ url: `${base}/pages/${p.slug}`, changeFrequency: 'yearly', priority: 0.3 })),
   ];

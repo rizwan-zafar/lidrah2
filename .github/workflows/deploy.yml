@@ -1,4 +1,17 @@
-name: Deploy to cPanel
+name: Deploy to CreemHost
+
+# Builds on GitHub, uploads the finished release to the CreemHost server
+# over SSH, swaps it in and restarts the app. The server builds nothing.
+#
+# Required GitHub secrets:
+#   CPANEL_HOST       uk1.mycloudhostingpanel.com
+#   CPANEL_USERNAME   mayonity
+#   CPANEL_PORT       22
+#   CPANEL_APP_PATH   /home/mayonity/sites/lidrah.com/app
+#   CPANEL_SSH_KEY    private key (its .pub is added in CreemHost → Terminal & SSH → SSH details)
+#   ENV_NEXT_PUBLIC_SITE_URL  https://lidrah.com   (baked into the build)
+# Optional: CPANEL_SSH_PASSPHRASE, ENV_AUTH_SECRET, ENV_DATABASE_URL
+# The server keeps its own .env (database socket, secrets); this workflow never overwrites it.
 
 on:
   push:
@@ -6,147 +19,150 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-production
+  group: creemhost-production
   cancel-in-progress: false
-
-permissions:
-  contents: read
-
-env:
-  NODE_VERSION: '24' # match "Setup Node.js App" in cPanel
-  TARBALL: lidrah-release.tar.gz
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+      CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
+      CPANEL_PORT: ${{ secrets.CPANEL_PORT || 22 }}
+      CPANEL_APP_PATH: ${{ secrets.CPANEL_APP_PATH }}
+      CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+      CPANEL_SSH_PASSPHRASE: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
+      ENV_NEXT_PUBLIC_SITE_URL: ${{ secrets.ENV_NEXT_PUBLIC_SITE_URL }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
       - name: Check required secrets
-        env:
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_USERNAME: ${{ secrets.CPANEL_USERNAME }}
-          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          CPANEL_APP_PATH: ${{ secrets.CPANEL_APP_PATH }}
-          ENV_DATABASE_URL: ${{ secrets.ENV_DATABASE_URL }}
-          ENV_AUTH_SECRET: ${{ secrets.ENV_AUTH_SECRET }}
-          ENV_NEXT_PUBLIC_SITE_URL: ${{ secrets.ENV_NEXT_PUBLIC_SITE_URL }}
         run: |
           missing=0
-          for name in CPANEL_HOST CPANEL_USERNAME CPANEL_SSH_KEY CPANEL_APP_PATH ENV_DATABASE_URL ENV_AUTH_SECRET ENV_NEXT_PUBLIC_SITE_URL; do
-            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; missing=1; fi
+          for key in CPANEL_HOST CPANEL_USERNAME CPANEL_SSH_KEY CPANEL_APP_PATH ENV_NEXT_PUBLIC_SITE_URL; do
+            if [ -z "${!key}" ]; then
+              echo "Missing GitHub secret: $key"
+              missing=1
+            fi
           done
-          [ "$missing" = 0 ] || exit 1
-          [[ "$CPANEL_APP_PATH" =~ ^/home/[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+$ ]] || { echo "::error::CPANEL_APP_PATH must look like /home/USER/APP"; exit 1; }
-          [[ "$CPANEL_APP_PATH" != *..* && "$CPANEL_APP_PATH" != */public_html* ]] || { echo "::error::CPANEL_APP_PATH must be outside public_html"; exit 1; }
-          [ ${#ENV_AUTH_SECRET} -ge 32 ] || { echo "::error::ENV_AUTH_SECRET must be at least 32 characters"; exit 1; }
+          [ "$missing" -eq 0 ] || exit 1
+          case "$CPANEL_APP_PATH" in
+            /home/*) ;;
+            *) echo "CPANEL_APP_PATH must be a full path like /home/mayonity/sites/lidrah.com/app"; exit 1 ;;
+          esac
 
-      - name: Install, generate and build
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install and build on GitHub
         env:
-          # pages are rendered per request, so the build never needs the real database
-          DATABASE_URL: mysql://build:build@127.0.0.1:3306/build
+          # All pages are force-dynamic, so the build never talks to the
+          # database; a placeholder URL is enough when no secret is set.
+          DATABASE_URL: ${{ secrets.ENV_DATABASE_URL || 'mysql://build:build@127.0.0.1:3306/build' }}
+          AUTH_SECRET: ${{ secrets.ENV_AUTH_SECRET || 'build-only-secret-not-used-in-production-0000' }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.ENV_NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_SITE_NAME: ${{ vars.NEXT_PUBLIC_SITE_NAME || 'Lidrah' }}
+          SKIP_DB_BUILD: "1"
+          CHECKPOINT_DISABLE: "1"
         run: |
-          npm ci
+          npm ci --no-audit --no-fund
           npx prisma generate
-          # --webpack: the default bundler links packages by absolute path, which breaks once copied to the server
           NODE_ENV=production npx next build --webpack
 
       - name: Pack release
         run: |
-          tar -czf "/tmp/$TARBALL" \
-            --exclude=.git --exclude=.github --exclude=.claude \
-            --exclude=.env --exclude='.env.local' \
-            --exclude=./public/uploads --exclude=./.next/cache --exclude=./deploy \
-            --exclude='*.pem' --exclude='id_rsa*' --exclude='id_ed25519*' \
-            .
-          ls -lh "/tmp/$TARBALL"
+          tar \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.githooks' \
+            --exclude='./.claude' \
+            --exclude='./deploy' \
+            --exclude='./.env' \
+            --exclude='./public/uploads' \
+            --exclude='./sshkey' \
+            --exclude='./sshkey.pub' \
+            --exclude='./scripts copy' \
+            --exclude='./.next/cache' \
+            -czf "$RUNNER_TEMP/lidrah-release.tar.gz" .
+          ls -lh "$RUNNER_TEMP/lidrah-release.tar.gz"
 
-      - name: Set up SSH
-        env:
-          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          CPANEL_SSH_PASSPHRASE: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
-          CPANEL_KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
-          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+      - name: Prepare SSH key
         run: |
+          set -euo pipefail
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$CPANEL_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          printf '%s\n' "${CPANEL_SSH_KEY//$'\r'/}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          eval "$(ssh-agent -s)"
-          printf '#!/bin/sh\necho "$CPANEL_SSH_PASSPHRASE"\n' > ~/.ssh/askpass && chmod 700 ~/.ssh/askpass
-          SSH_ASKPASS="$HOME/.ssh/askpass" SSH_ASKPASS_REQUIRE=force ssh-add ~/.ssh/deploy_key < /dev/null
-          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
-          if [ -n "$CPANEL_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$CPANEL_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            echo "::warning::CPANEL_KNOWN_HOSTS is not set; trusting the server key seen now."
-            ssh-keyscan -p "${CPANEL_PORT:-22}" "$CPANEL_HOST" > ~/.ssh/known_hosts
+          if ! grep -q "BEGIN .*PRIVATE KEY" ~/.ssh/deploy_key; then
+            echo "CPANEL_SSH_KEY must be the PRIVATE key (lidrah_deploy, not lidrah_deploy.pub)."
+            exit 1
           fi
+          if ! ssh-keygen -y -P "" -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+            if [ -z "${CPANEL_SSH_PASSPHRASE:-}" ]; then
+              echo "The key has a passphrase. Add it as secret CPANEL_SSH_PASSPHRASE."
+              exit 1
+            fi
+            ssh-keygen -p -P "$CPANEL_SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key >/dev/null
+          fi
+          echo "Key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key)"
 
-      - name: Write production .env
-        env:
-          ENV_DATABASE_URL: ${{ secrets.ENV_DATABASE_URL }}
-          ENV_AUTH_SECRET: ${{ secrets.ENV_AUTH_SECRET }}
-          ENV_NEXT_PUBLIC_SITE_URL: ${{ secrets.ENV_NEXT_PUBLIC_SITE_URL }}
-          SITE_NAME: ${{ vars.NEXT_PUBLIC_SITE_NAME || 'Lidrah' }}
-          SMTP_HOST: ${{ secrets.ENV_SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.ENV_SMTP_PORT }}
-          SMTP_USER: ${{ secrets.ENV_SMTP_USER }}
-          SMTP_PASS: ${{ secrets.ENV_SMTP_PASS }}
-          STRIPE_SECRET_KEY: ${{ secrets.ENV_STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.ENV_STRIPE_WEBHOOK_SECRET }}
-          GEO_COUNTRY_HEADER: ${{ vars.GEO_COUNTRY_HEADER }}
-          GEO_LOOKUP_URL: ${{ vars.GEO_LOOKUP_URL }}
-          GEO_PROXY_HOPS: ${{ vars.GEO_PROXY_HOPS }}
+      - name: Upload and switch release on CreemHost
         run: |
-          umask 077
-          {
-            printf "NODE_ENV=production\n"
-            printf "DATABASE_URL='%s'\n" "$ENV_DATABASE_URL"
-            printf "AUTH_SECRET='%s'\n" "$ENV_AUTH_SECRET"
-            printf "JWT_SECRET='%s'\n" "$ENV_AUTH_SECRET"
-            printf "NEXT_PUBLIC_SITE_URL='%s'\n" "$ENV_NEXT_PUBLIC_SITE_URL"
-            printf "NEXT_PUBLIC_SITE_NAME='%s'\n" "$SITE_NAME"
-            for name in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET GEO_COUNTRY_HEADER GEO_LOOKUP_URL GEO_PROXY_HOPS; do
-              if [ -n "${!name}" ]; then printf "%s='%s'\n" "$name" "${!name}"; fi
+          set -euo pipefail
+          SSH="ssh -p ${CPANEL_PORT} -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 ${CPANEL_USERNAME}@${CPANEL_HOST}"
+
+          echo "Testing SSH..."
+          $SSH "echo SSH_OK"
+
+          echo "Uploading release..."
+          $SSH "set -e; rm -rf ~/lidrah-release.new; mkdir -p ~/lidrah-release.new; tar -xzf - -C ~/lidrah-release.new" \
+            < "$RUNNER_TEMP/lidrah-release.tar.gz"
+
+          echo "Switching release and restarting..."
+          $SSH "APP='${CPANEL_APP_PATH}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          NEW="$HOME/lidrah-release.new"
+          cd "$APP"
+          [ -f .env ] || { echo "ERROR: $APP/.env is missing on the server."; exit 1; }
+
+          # Swap the big folders with renames (near-instant), then copy the rest.
+          for d in .next node_modules; do
+            rm -rf "$APP/$d.old"
+            [ -e "$APP/$d" ] && mv "$APP/$d" "$APP/$d.old"
+            mv "$NEW/$d" "$APP/$d"
+          done
+          cp -a "$NEW/." "$APP/"
+          mkdir -p "$APP/public/uploads"
+
+          OLD_PID="$(pgrep -u "$(id -un)" -f '^node server.js' || true)"
+          [ -n "$OLD_PID" ] && kill -TERM $OLD_PID || true
+          for i in $(seq 1 15); do
+            sleep 2
+            NEW_PID="$(pgrep -u "$(id -un)" -f '^node server.js' || true)"
+            if [ -n "$NEW_PID" ] && [ "$NEW_PID" != "$OLD_PID" ]; then
+              echo "App restarted (pid $NEW_PID)."
+              rm -rf "$APP/.next.old" "$APP/node_modules.old" "$NEW"
+              exit 0
+            fi
+          done
+          echo "ERROR: app did not restart. Press Restart in the CreemHost panel and check its log."
+          exit 1
+          REMOTE
+
+      - name: Check the website
+        run: |
+          # Follow redirects, send a normal User-Agent, accept 200 on / or on /api/products.
+          UA="Mozilla/5.0 (compatible; deploy-check)"
+          for i in $(seq 1 15); do
+            for path in / /api/products; do
+              code="$(curl -sL -A "$UA" --max-time 20 -o /dev/null -w '%{http_code}' "${ENV_NEXT_PUBLIC_SITE_URL}${path}" || true)"
+              echo "try $i: ${ENV_NEXT_PUBLIC_SITE_URL}${path} -> $code"
+              [ "$code" = "200" ] && exit 0
             done
-          } > /tmp/production.env
-
-      - name: Upload and restart
-        env:
-          HOST: ${{ secrets.CPANEL_HOST }}
-          USER_NAME: ${{ secrets.CPANEL_USERNAME }}
-          PORT: ${{ secrets.CPANEL_PORT }}
-          APP: ${{ secrets.CPANEL_APP_PATH }}
-          NODEVENV: ${{ secrets.CPANEL_NODEVENV }}
-        run: |
-          remote() { ssh -p "${PORT:-22}" "$USER_NAME@$HOST" "$@"; }
-          copy() { scp -P "${PORT:-22}" "$1" "$USER_NAME@$HOST:$2"; }
-          remote "mkdir -p '$APP'"
-          copy "/tmp/$TARBALL" "$APP/$TARBALL"
-          copy /tmp/production.env "$APP/.env.new"
-          # unpack beside the live files first, then swap. public/uploads and tmp are never touched.
-          remote "set -e
-            cd '$APP'
-            rm -rf .release && mkdir .release
-            tar -xzf '$TARBALL' -C .release
-            test -f .release/server.js && test -f .release/.next/BUILD_ID && test -d .release/node_modules
-            rm -rf .next.old node_modules.old
-            if [ -e .next ]; then mv .next .next.old; fi
-            if [ -e node_modules ] || [ -L node_modules ]; then mv node_modules node_modules.old; fi
-            mv .release/.next .release/node_modules .
-            cp -a .release/. .
-            mv .env.new .env && chmod 600 .env
-            rm -rf .release .next.old node_modules.old '$TARBALL'
-            bash scripts/cpanel-build.sh '$APP' '$NODEVENV'"
-
-      - name: Remove local secrets
-        if: always()
-        run: rm -f ~/.ssh/deploy_key ~/.ssh/askpass /tmp/production.env
+            sleep 10
+          done
+          echo "Website did not return 200."
+          exit 1

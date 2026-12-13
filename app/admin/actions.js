@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { slugify } from '@/lib/utils';
 import { IMAGE_TYPES } from '@/lib/uploads';
+import { collectRemovedUploadPaths, imageList, releaseUploadPaths } from '@/lib/uploadCleanup';
 import { cancelPayment } from '@/lib/payments';
 import { queueOrderEmail } from '@/lib/emails';
 import { ONE_SIZE } from '@/lib/sizes';
@@ -131,8 +132,10 @@ export async function saveProduct(fd) {
   if (data.hasSizes && !variants.length) return { error: 'Enter at least one size and stock (e.g. 7:10).' };
 
   let productId = id;
+  let previousImages = null;
   if (id) {
     const before = await prisma.product.findUnique({ where: { id } });
+    previousImages = before?.images ?? '';
     const others = await prisma.product.findMany({ where: { name: before.name, gender: before.gender, NOT: { id } }, select: { id: true } });
     await prisma.product.update({ where: { id }, data: { ...data, collections: { set: colIds } } });
     // colours are grouped by name and gender, so those two always stay in step
@@ -177,6 +180,7 @@ export async function saveProduct(fd) {
   }
   await prisma.variant.deleteMany({ where: { productId } });
   if (variants.length) await prisma.variant.createMany({ data: variants.map((v) => ({ ...v, productId })) });
+  if (id) await releaseUploadPaths(prisma, collectRemovedUploadPaths(previousImages, images), { productId: id });
   // a new product opens again so more colours can be added to it
   done(id ? '/admin/products' : `/admin/products/${productId}?saved=created`);
 }
@@ -243,6 +247,7 @@ export async function deleteColour(fd) {
   const target = await prisma.product.findUnique({ where: { id: n(fd, 'id') } });
   if (!target) redirect('/admin/products');
   await prisma.product.delete({ where: { id: target.id } });
+  await releaseUploadPaths(prisma, imageList(target.images), { productId: target.id });
   // colours are the products sharing a name and gender
   const where = { name: target.name, gender: target.gender };
   const open = n(fd, 'openId');
@@ -252,7 +257,10 @@ export async function deleteColour(fd) {
 
 export async function deleteProduct(fd) {
   await requireAdmin();
-  await prisma.product.delete({ where: { id: n(fd, 'id') } });
+  const id = n(fd, 'id');
+  const existing = await prisma.product.findUnique({ where: { id }, select: { images: true } });
+  await prisma.product.delete({ where: { id } });
+  await releaseUploadPaths(prisma, imageList(existing?.images), { productId: id });
   done(await backTo('/admin/products'));
 }
 
@@ -266,13 +274,18 @@ export async function saveCategory(fd) {
   const [uploaded] = await saveUploads(fd);
   if (uploaded) data.image = uploaded;
   const id = n(fd, 'id');
+  const before = id ? await prisma.category.findUnique({ where: { id }, select: { image: true } }) : null;
   if (id) await prisma.category.update({ where: { id }, data });
   else await prisma.category.create({ data });
+  if (id) await releaseUploadPaths(prisma, collectRemovedUploadPaths(before?.image, data.image), { categoryId: id });
   done(id ? await backTo('/admin/categories') : '/admin/categories');
 }
 export async function deleteCategory(fd) {
   await requireAdmin();
-  await prisma.category.delete({ where: { id: n(fd, 'id') } });
+  const id = n(fd, 'id');
+  const existing = await prisma.category.findUnique({ where: { id }, select: { image: true } });
+  await prisma.category.delete({ where: { id } });
+  await releaseUploadPaths(prisma, existing?.image ? [existing.image] : [], { categoryId: id });
   done(await backTo('/admin/categories'));
 }
 export async function saveCollection(fd) {

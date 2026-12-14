@@ -27,6 +27,17 @@
   .container-x { @apply mx-auto w-full max-w-5xl px-4 sm:px-6; }
   .prose-lite p { @apply mb-4 text-sm leading-7 text-neutral-700; }
   .prose-lite h3 { @apply mb-2 mt-6 text-lg; }
+  .prose-lite h2 { @apply mb-3 mt-10 text-2xl; }
+  .prose-lite h3 { @apply text-xl; }
+  .prose-lite ul { @apply mb-4 list-disc space-y-1.5 pl-6 text-sm leading-7 text-neutral-700; }
+  .prose-lite ol { @apply mb-4 list-decimal space-y-1.5 pl-6 text-sm leading-7 text-neutral-700; }
+  .prose-lite a { @apply text-brand-accent underline underline-offset-2 hover:text-brand; }
+  .prose-lite strong { @apply font-semibold text-brand; }
+  .prose-lite blockquote { @apply my-6 border-l-2 border-brand-accent pl-4 text-sm italic leading-7 text-neutral-600; }
+  .prose-lite table { @apply my-6 w-full border-collapse text-sm; }
+  .prose-lite th { @apply border-b border-neutral-300 px-3 py-2 text-left font-semibold; }
+  .prose-lite td { @apply border-b border-neutral-200 px-3 py-2 align-top text-neutral-700; }
+  .prose-lite .callout { @apply my-6 rounded-xl bg-brand-soft p-4 text-sm leading-7; }
 }
 
 /* ---------- shared ---------- */

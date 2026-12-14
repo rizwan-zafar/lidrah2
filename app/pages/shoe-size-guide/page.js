@@ -26,7 +26,7 @@ export default function SizeGuide() {
           <li>Find that length in the chart above to get your size. Measure both feet and use the longer one.</li>
         </ol>
         <p>Between two sizes? Choose the larger one. All measurements are approximate.</p>
-        <p>If the size is not right, you can exchange within 15 days. See our <Link href="/pages/return-exchange" className="underline">return and exchange policy</Link>.</p>
+        <p>If the size is not right, you can exchange within 14 days. See our <Link href="/pages/return-exchange" className="underline">return and exchange policy</Link>.</p>
         <p>Need help, or buying for a child? <a href={WHATSAPP_URL} className="underline">Message us on WhatsApp</a> or call {PHONE_DISPLAY}.</p>
       </div>
     </div>

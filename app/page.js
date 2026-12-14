@@ -11,7 +11,7 @@ import { availableProducts, isHome, localize } from '@/lib/availability';
 
 export const metadata = { alternates: { canonical: '/' } };
 
-const marquee = (home) => ['Free delivery on all orders', home ? 'Cash on delivery' : 'Secure payment', '15-day easy exchange'];
+const marquee = (home) => ['Free delivery on all orders', home ? 'Cash on delivery' : 'Secure payment', '14-day easy exchange'];
 
 // artwork shown on banners that have no photo of their own
 const HERO_ART = ['/art/formal-brown-c.svg', '/art/sneaker-tan-c.svg'];
@@ -19,7 +19,7 @@ const HERO_ART = ['/art/formal-brown-c.svg', '/art/sneaker-tan-c.svg'];
 const payBenefit = (home) => (home ? [CashIcon, 'Cash on delivery', 'Pay when your parcel arrives.'] : [CashIcon, 'Secure payment', 'Your payment details stay protected.']);
 const BENEFITS = [
   [TruckIcon, 'Free delivery', 'On every order, with no minimum.'],
-  [SwapIcon, '15-day easy exchange', 'Wrong size? We will swap it.'],
+  [SwapIcon, '14-day easy exchange', 'Wrong size? We will swap it.'],
   [ShieldIcon, 'Quality promise', 'Carefully finished materials in every pair.'],
 ];
 

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getUser } from '@/lib/auth';
+import { guestOwnsOrder } from '@/lib/guest';
 import { money } from '@/lib/utils';
 import { lineItemLabel } from '@/lib/sizes';
 import { stripeEnabled, syncOrder } from '@/lib/payments';
@@ -13,12 +14,14 @@ export const metadata = { title: 'Your order' };
 export default async function OrderPage(props) {
   const { orderNo } = await props.params;
   const user = await getUser();
-  if (!user) redirect(`/account/login?next=${encodeURIComponent(`/order/${orderNo}`)}`);
+  const guest = !user && (await guestOwnsOrder(orderNo));
+  if (!user && !guest) redirect(`/account/login?next=${encodeURIComponent(`/order/${orderNo}`)}`);
 
   const find = () => prisma.order.findUnique({ where: { orderNo }, include: { items: true } });
   let o = await find();
   // an order holds personal details: only its customer and the admin may see it
-  if (!o || (o.userId !== user.id && user.role !== 'ADMIN')) notFound();
+  const allowed = o && (guest ? o.userId === null : o.userId === user.id || user.role === 'ADMIN');
+  if (!allowed) notFound();
 
   const card = o.paymentMethod === 'STRIPE';
   let session = null;

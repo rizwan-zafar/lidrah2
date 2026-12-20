@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUser } from '@/lib/auth';
+import { guestRateLimited, rememberGuestOrder } from '@/lib/guest';
 import { imgs } from '@/lib/utils';
 import { getCountry } from '@/lib/country';
 import { availableProducts, currencyFor, isHome, isProductAvailable, localize } from '@/lib/availability';
@@ -10,15 +11,19 @@ import { ADDRESS_LIMITS, US_NAME, checkForeignAddress, isUS } from '@/lib/addres
 import { createPaymentSession, releaseOrder, siteUrl, stripeEnabled, sweepAbandoned } from '@/lib/payments';
 
 export async function POST(req) {
-  // only signed-in customers can order, checked here so it cannot be skipped
+  // customers can order with an account or as a guest
   const user = await getUser();
-  if (!user) return NextResponse.json({ error: 'Please log in to place your order', login: true }, { status: 401 });
-
-  if (needsVerification(user)) return NextResponse.json({ error: 'Please confirm your email address before ordering', verify: true }, { status: 403 });
+  if (user && needsVerification(user)) return NextResponse.json({ error: 'Please confirm your email address before ordering', verify: true }, { status: 403 });
 
   const body = await req.json();
   const { name, phone, address, city, notes, items } = body;
-  const email = user.email; // always the account's address, never one sent by the browser
+  // a signed-in customer always uses the account's address, a guest types their own
+  const email = user ? user.email : String(body.email || '').trim().toLowerCase().slice(0, 190);
+  if (!user) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
+    const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+    if (guestRateLimited(ip)) return NextResponse.json({ error: 'Too many orders from this connection. Please try again later or message us on WhatsApp.' }, { status: 429 });
+  }
   if (!name || !phone || !address || !city) return NextResponse.json({ error: 'Please fill in all required fields' }, { status: 400 });
   if (!Array.isArray(items) || items.length === 0) return NextResponse.json({ error: 'Your cart is empty' }, { status: 400 });
 
@@ -70,7 +75,7 @@ export async function POST(req) {
     if (allowed !== productIds.length) return null;
     const created = await tx.order.create({
       data: {
-        orderNo, userId: user.id, name, email, phone, address, city, ...extra, notes: notes || null,
+        orderNo, userId: user ? user.id : null, name, email, phone, address, city, ...extra, notes: notes || null,
         subtotal, shipping, total: subtotal + shipping, paymentMethod: byCard ? 'STRIPE' : 'COD',
         currency: currencyFor(country), country: deliverTo,
         items: {
@@ -90,8 +95,10 @@ export async function POST(req) {
   });
 
   if (!order) return notAvailable(productIds);
+  // a guest can open this order again from the same browser
+  if (!user) await rememberGuestOrder(order.orderNo);
   // remember the delivery details for next time; the order stands even if this fails
-  await prisma.user
+  if (user) await prisma.user
     .update({ where: { id: user.id }, data: { phone, address, city, ...extra, country: deliverTo } })
     .catch((error) => console.error(`Could not save delivery details for ${order.orderNo}: ${error.message}`));
   if (!byCard) {

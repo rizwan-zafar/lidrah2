@@ -12,7 +12,7 @@ import { WhatsAppIcon } from '@/components/Icons';
 import { WHATSAPP_URL } from '@/lib/contact';
 import ForeignAddress from './ForeignAddress';
 
-export default function CheckoutForm({ user, payment, cancelled, countries = [] }) {
+export default function CheckoutForm({ user, guest = false, payment, cancelled, countries = [] }) {
   const { items, subtotal, currency, clear, revalidate } = useCart();
   const abroad = currency === 'USD';
   const router = useRouter();
@@ -51,7 +51,7 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
     });
     const d = await r.json();
     if (!d.url) setBusy(false);
-    if (r.status === 401) {
+    if (r.status === 401 && !guest) {
       // the session ended: sign in again, the cart is kept
       window.location.href = '/account/login?next=/checkout';
       return;
@@ -108,9 +108,11 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
           <div><label className="label">Full name *</label><input required className="input" value={f.name} onChange={set('name')} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="label" htmlFor="email">Email</label>
-              <input id="email" readOnly type="email" aria-describedby="email-note" className="input !bg-neutral-100 text-neutral-500" value={f.email} />
-              <p id="email-note" className="mt-1 text-xs text-neutral-500">Your account email. Order updates are sent here.</p>
+              <label className="label" htmlFor="email">Email{guest ? ' *' : ''}</label>
+              {guest
+                ? <input id="email" required type="email" autoComplete="email" aria-describedby="email-note" className="input" value={f.email} onChange={set('email')} />
+                : <input id="email" readOnly type="email" aria-describedby="email-note" className="input !bg-neutral-100 text-neutral-500" value={f.email} />}
+              <p id="email-note" className="mt-1 text-xs text-neutral-500">{guest ? 'Order updates are sent here.' : 'Your account email. Order updates are sent here.'}</p>
             </div>
             <div><label className="label">Phone *</label><input required className="input" value={f.phone} onChange={set('phone')} /></div>
           </div>
@@ -121,7 +123,9 @@ export default function CheckoutForm({ user, payment, cancelled, countries = [] 
             </>
           )}
           <div><label className="label">Order notes</label><textarea className="input" rows={3} value={f.notes} onChange={set('notes')} /></div>
-          <p className="text-xs text-neutral-500">Your phone and delivery address are saved to your profile for next time.</p>
+          {guest
+            ? <p className="text-xs text-neutral-500">Checking out as a guest. Already have an account? <Link href="/account/login?next=/checkout" className="underline">Log in</Link></p>
+            : <p className="text-xs text-neutral-500">Your phone and delivery address are saved to your profile for next time.</p>}
           <p className="rounded-xl bg-brand-soft p-3 text-sm">
             {payment === 'card'
               ? <><strong>Pay by card.</strong> You will enter your card details on Stripe's secure payment page.</>
